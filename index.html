@@ -38,7 +38,7 @@ h1 span{color:var(--accent)}
 .door{position:fixed;top:0;width:50.5%;height:100dvh;z-index:99998;background:linear-gradient(180deg,#0a1830,#020617);transition:transform .85s cubic-bezier(.7,0,.2,1);pointer-events:none;display:flex;align-items:center;justify-content:center}
 #doorL{left:0;transform:translateX(-102%);border-right:2px solid #c9a227;box-shadow:8px 0 25px #000}
 #doorR{right:0;transform:translateX(102%);border-left:2px solid #c9a227;box-shadow:-8px 0 25px #000}
-.door.closed{transform:translateX(0)}
+#doorL.closed,#doorR.closed{transform:translateX(0)}
 .door img{width:86px;height:86px;object-fit:cover;object-position:center top;border-radius:24px;border:3px solid #c9a227;box-shadow:0 0 28px #c9a22766}
 .page{position:fixed;inset:0;z-index:9000;overflow:auto;display:none;padding:30px 6%;background:radial-gradient(circle at 50% 15%,#12325e 0,#050d1d 60%)}
 .backBtn{padding:12px 22px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:#fff;cursor:pointer;margin-bottom:26px;font-weight:700}
