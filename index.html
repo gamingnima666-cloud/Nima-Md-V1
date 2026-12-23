@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NIMA MD Tech</title>
+<title>NIMA XITER Technical</title>
 <style>
 :root{--bg:#020617;--g1:#0ea5e955;--g2:#2563eb55;--g3:#06b6d444;--accent:#38bdf8}
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
@@ -12,28 +12,27 @@ body::before{content:"";position:fixed;inset:-50%;z-index:-2;background:radial-g
 body::after{content:"";position:fixed;inset:-100px -700px;z-index:-1;pointer-events:none;background-image:radial-gradient(2px 2px at 15% 25%,#fff,transparent),radial-gradient(2px 2px at 75% 15%,#7dd3fc,transparent),radial-gradient(1.5px 1.5px at 45% 65%,#fff,transparent),radial-gradient(2px 2px at 88% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 85%,#7dd3fc,transparent),radial-gradient(2px 2px at 62% 40%,#fff,transparent);background-size:600px 600px;background-repeat:repeat;animation:starDrift 7s linear infinite}
 @keyframes bgMove{from{transform:translate(-3%,-2%) rotate(0)}to{transform:translate(3%,3%) rotate(4deg)}}
 @keyframes starDrift{from{transform:translate(0,0);opacity:.7}50%{opacity:1}to{transform:translate(-600px,0);opacity:.7}}
-header{display:flex;justify-content:space-between;align-items:center;padding:20px 7%}
-.logo{font-size:25px;font-weight:900;letter-spacing:2px}
-.logo span{color:var(--accent)}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 6%}
+.logo{font-size:30px}
 .navRight{display:flex;align-items:center;gap:12px}
-#themeBtn{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff33;background:#00000055;font-size:20px;cursor:pointer;position:relative;z-index:9999}
-.loginBtn{padding:13px 28px;border-radius:999px;border:1px solid #ffffff44;background:transparent;color:#fff;font-weight:700;cursor:pointer}
-.hero{display:grid;grid-template-columns:1.25fr .85fr;gap:45px;align-items:center;padding:35px 7% 25px}
-h1{font-size:64px;line-height:1.08;letter-spacing:-1px}
+#themeBtn{width:58px;height:34px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff22;font-size:17px;cursor:pointer;color:#fff}
+.loginBtn{padding:13px 30px;border-radius:999px;border:1px solid #ffffff55;background:transparent;color:#fff;font-weight:700;cursor:pointer}
+.hero{display:grid;grid-template-columns:1.25fr .85fr;gap:45px;align-items:center;padding:30px 7% 25px}
+h1{font-size:64px;line-height:1.08}
 .hero p{color:#e2e8f0;font-size:19px;line-height:1.55;margin:24px 0 32px;max-width:620px}
 .heroBtns{display:flex;gap:16px;flex-wrap:wrap}
 .whiteBtn{padding:16px 38px;border:none;border-radius:999px;background:#fff;color:#0284c7;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 0 28px var(--g1)}
-.outlineBtn{padding:16px 38px;border-radius:999px;border:1.5px solid var(--accent);background:transparent;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
-.logoBox{border:2px solid var(--accent);border-radius:36px;padding:18px;box-shadow:0 0 35px var(--g1),inset 0 0 25px #0ea5e922}
+.outlineBtn{padding:16px 38px;border-radius:999px;border:1.5px solid var(--accent);background:#00000033;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.logoBox{border:2px solid var(--accent);border-radius:36px;padding:14px;box-shadow:0 0 35px var(--g1),inset 0 0 25px #0ea5e922;background:#082f4966}
 .logoBox img{width:100%;height:430px;object-fit:cover;display:block;border-radius:26px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:28px 7%}
-.card{display:flex;align-items:center;gap:18px;background:#082f4966;border:1px solid #38bdf866;border-radius:24px;padding:24px;cursor:pointer;backdrop-filter:blur(8px)}
+.card{display:flex;align-items:center;gap:18px;background:#082f4966;border:1px solid #38bdf866;border-radius:24px;padding:24px;cursor:pointer;backdrop-filter:blur(8px);transition:.25s}
 .card:hover{transform:translateY(-4px);border-color:var(--accent)}
-.card .icon{width:58px;height:58px;flex:0 0 58px;border-radius:16px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:27px;color:#fff}
+.card .icon{width:58px;height:58px;flex:0 0 58px;border-radius:16px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:27px}
 .card h3{font-size:20px;margin-bottom:5px}
 .card p{color:#cbd5e1}
-.card .arrow{margin-left:auto;font-size:22px}
-.ticker{padding:18px 0;color:#e2e8f0;overflow:hidden;white-space:nowrap;font-weight:700}
+.card .arrow{margin-left:auto;font-size:20px}
+.ticker{padding:18px 0 28px;color:#e2e8f0;overflow:hidden;white-space:nowrap;font-weight:700}
 .tickerTrack{display:inline-block;animation:scrollText 22s linear infinite}
 .tickerTrack span{margin:0 24px}
 .tickerTrack b{color:var(--accent)}
@@ -51,15 +50,23 @@ h1{font-size:64px;line-height:1.08;letter-spacing:-1px}
 .linkCard h2{font-size:36px;margin:14px 0}
 .linkCard p{color:#cbd5e1;line-height:1.6;margin-bottom:24px}
 .linkCard input{width:100%;padding:17px;border-radius:16px;border:1px solid #ffffff33;background:#00000055;color:#fff;font-size:17px;text-align:center;outline:none;margin-bottom:16px}
-.mainBtn{padding:16px 38px;border:none;border-radius:999px;background:var(--accent);color:#02131f;font-size:17px;font-weight:900;cursor:pointer}
-#pairResult{margin-top:22px;font-size:28px;font-weight:900;letter-spacing:4px;color:var(--accent);min-height:36px}
-@media(max-width:850px){.hero{grid-template-columns:1fr}h1{font-size:42px}.logoBox img{height:340px}.cards{grid-template-columns:1fr}}
+.mainBtn{width:100%;padding:16px 38px;border:none;border-radius:999px;background:var(--accent);color:#02131f;font-size:17px;font-weight:900;cursor:pointer}
+#pairResult{margin-top:22px;font-size:28px;font-weight:900;letter-spacing:4px;color:var(--accent);min-height:36px;word-break:break-all}
+@media(max-width:850px){
+.hero{display:flex;flex-direction:column;text-align:center;padding-top:15px}
+.logoBox{order:-1;width:min(88vw,420px)}
+.logoBox img{height:340px}
+h1{font-size:42px}
+.hero p{margin:20px auto 28px}
+.heroBtns{justify-content:center}
+.cards{grid-template-columns:1fr;padding-top:10px}
+}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">N I M A <span>MD</span></div>
+  <div class="logo">👑</div>
   <div class="navRight">
     <button id="themeBtn">🎨</button>
     <button class="loginBtn doorBtn">Login</button>
@@ -71,11 +78,11 @@ h1{font-size:64px;line-height:1.08;letter-spacing:-1px}
     <h1>Welcome to NIMA XITER Technical</h1>
     <p>Your WhatsApp bots, wallet and developer tools, all in one secure workspace.</p>
     <div class="heroBtns">
-      <button class="whiteBtn" id="getStartedBtn">Get started</button>
+      <button class="whiteBtn" id="getStartedBtn">Get started →</button>
       <button class="outlineBtn" id="pairBtnTop">Pair a bot</button>
     </div>
   </div>
-  <div class="logoBox"><img src="Nima.exe.jpeg" alt="VIHAZ MD"></div>
+  <div class="logoBox"><img src="Nima.exe.jpeg" alt="NIMA MD"></div>
 </section>
 
 <section class="cards">
@@ -107,17 +114,17 @@ h1{font-size:64px;line-height:1.08;letter-spacing:-1px}
   <button class="backBtn" id="backBtn">← Back</button>
   <div class="linkCard">
     <small>DEVICE LINKING PORTAL</small>
-    <h2>VIHAZ MD Bot</h2>
+    <h2>NIMA MD Bot</h2>
     <p>Enter your WhatsApp number with country code.<br>Example: 94771234567</p>
     <input id="phoneInput" type="tel" placeholder="9477XXXXXXX">
-    <button class="mainBtn" id="pairBtn" style="width:100%">Get Pair Code</button>
+    <button class="mainBtn" id="pairBtn">Get Pair Code</button>
     <div id="pairResult"></div>
   </div>
 </div>
 
 <div class="door" id="doorL"></div>
 <div class="door" id="doorR"></div>
-<div id="doorText">VIHAZ MD</div>
+<div id="doorText">NIMA MD</div>
 
 <script>
 const BACKEND='https://nima-md-v1-production.up.railway.app';
