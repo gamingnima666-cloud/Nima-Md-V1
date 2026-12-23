@@ -1,0 +1,13 @@
+{
+  "name": "vihaz-md-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.3.0",
+    "pino": "^10.4.0"
+  }
+}
