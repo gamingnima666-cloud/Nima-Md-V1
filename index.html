@@ -49,12 +49,21 @@ h1 span{color:var(--accent)}
 .linkCard h2 span{color:var(--accent)}
 .linkCard p{color:var(--muted);line-height:1.6;margin-bottom:24px;text-align:center}
 label{display:block;color:var(--muted);font-size:14px;margin:18px 0 8px}
-.linkCard input{width:100%;padding:17px;border-radius:16px;border:1px solid #ffffff33;background:#00000055;color:#fff;font-size:17px;outline:none}
+.linkCard input,.linkCard select{width:100%;padding:17px;border-radius:16px;border:1px solid #ffffff33;background:#00000055;color:#fff;font-size:17px;outline:none}
+.linkCard select option{background:#0a1830;color:#fff}
 .linkCard.center input{text-align:center;margin-bottom:16px}
 .mainBtn{width:100%;padding:17px;border:none;border-radius:999px;background:linear-gradient(90deg,#6f9fd2,#c3dcf7);color:#071426;font-size:17px;font-weight:900;cursor:pointer;margin-top:22px}
-#pairResult,#settingsResult{margin-top:20px;font-size:20px;font-weight:800;color:var(--accent);min-height:28px;word-break:break-all;text-align:center}
+#pairResult,#settingsResult,#saveResult{margin-top:20px;font-size:20px;font-weight:800;color:var(--accent);min-height:28px;word-break:break-all;text-align:center}
 #pairResult{font-size:28px;letter-spacing:4px}
 .helpBox{margin-top:18px;padding:16px;border-radius:16px;background:#00000055;color:var(--muted);font-size:14px;line-height:1.6}
+.sectionTitle{margin:30px 0 6px;font-size:19px;color:var(--accent)}
+.toggleRow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid #ffffff14;font-size:16px}
+.switch{position:relative;width:58px;height:32px;flex:0 0 58px}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;border-radius:999px;background:#334155;cursor:pointer;transition:.25s}
+.slider::before{content:"";position:absolute;width:24px;height:24px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.25s}
+.switch input:checked + .slider{background:#22c55e}
+.switch input:checked + .slider::before{transform:translateX(26px)}
 body.purple{--accent:#c084fc;background:radial-gradient(circle at 50% 25%,#3b145e 0,#0d051d 55%)}
 body.green{--accent:#34d399;background:radial-gradient(circle at 50% 25%,#064e3b 0,#02120c 55%)}
 body.red{--accent:#f87171;background:radial-gradient(circle at 50% 25%,#5e1220 0,#160408 55%)}
@@ -105,16 +114,79 @@ body.gold{--accent:#facc15;background:radial-gradient(circle at 50% 25%,#574407 
 <div class="page" id="settingsPage">
   <button class="backBtn backHome">← Back</button>
   <div class="linkCard">
-    <small>ඇඩ්මින් පිවිසුම</small>
-    <h2>NIMA XITER <span>සැකසුම්</span></h2>
-    <p>ඔයාගේ අංකයයි පාස්වර්ඩ් එකයි දාන්න</p>
-    <label>📞 අයිතිකරුගේ අංකය</label>
+    <small>ᴀᴅᴍɪɴ ʟᴏɢɪɴ</small>
+    <h2>NIMA XITER <span>SETUP</span></h2>
+    <p>𝘌𝘯𝘵𝘦𝘳 𝘠𝘰𝘶𝘳 𝘕𝘶𝘮𝘣𝘦𝘳 𝘈𝘯𝘥 𝘱𝘢𝘴𝘴𝘸𝘰𝘳𝘥</p>
+    <label>📞 𝘌𝘯𝘵𝘦𝘳 𝘗𝘳𝘰𝘱𝘳𝘪𝘦𝘵𝘰𝘳'𝘴 𝘕𝘶𝘮𝘣𝘦𝘳</label>
     <input id="ownerNumber" type="tel" placeholder="947XXXXXXXX">
-    <label>🔑 පාස්වර්ඩ් එක</label>
-    <input id="ownerPassword" type="password" placeholder="පාස්වර්ඩ් එක">
-    <div class="helpBox">ⓘ <span style="color:#f87171">?</span> පාස්වර්ඩ් එක ගන්නේ කොහොමද?<br>Bot එක pair කරපු අංකයට එන පාස්වර්ඩ් එක මෙතන දාන්න.</div>
-    <button class="mainBtn" id="settingsLoginBtn">ඇතුළු වන්න</button>
+    <label>🔑 PASSWORD</label>
+    <input id="ownerPassword" type="password" placeholder="𝘌𝘯𝘵𝘦𝘳 𝘱𝘢𝘴𝘴𝘸𝘰𝘳𝘥">
+    <div class="helpBox">ⓘ <span style="color:#f87171">?</span> ʜᴏᴡ ᴅᴏ ɪ ɢᴇᴛ ᴛʜᴇ ᴘᴀssᴡᴏʀᴅ ?<br>ʙᴏᴛ එකට <b>.settings</b> ගහපුවාම number එකයි password එකයි වෙනම message එකකින් එනවා.</div>
+    <button class="mainBtn" id="settingsLoginBtn">Sigh in</button>
     <div id="settingsResult"></div>
+  </div>
+</div>
+
+<div class="page" id="editPage">
+  <button class="backBtn backHome">← Back</button>
+  <div class="linkCard">
+    <small>BOT SETTINGS</small>
+    <h2>Edit <span>Settings</span></h2>
+    <p id="editNumberText"></p>
+
+    <div class="sectionTitle">💗 User Info</div>
+    <label>Name</label>
+    <input id="set_name" type="text">
+    <label>Age</label>
+    <input id="set_age" type="text">
+    <label>From</label>
+    <input id="set_from" type="text">
+    <label>Prefix</label>
+    <input id="set_prefix" type="text">
+    <label>Mode</label>
+    <select id="set_mode">
+      <option value="public">🌐 Public</option>
+      <option value="private">🔒 Private</option>
+    </select>
+
+    <div class="sectionTitle">🛡️ Protection</div>
+    <div id="protectionToggles"></div>
+    <label>Anti Bot Action</label>
+    <select id="set_antiBotAction">
+      <option value="delete">💥 Delete</option>
+      <option value="kick">🚪 Kick</option>
+      <option value="warn">⚠️ Warn</option>
+    </select>
+
+    <div class="sectionTitle">🗑️ Delete Logs</div>
+    <label>Anti Delete</label>
+    <select id="set_antiDelete">
+      <option value="inbox">📥 Inbox</option>
+      <option value="chat">💬 Chat</option>
+      <option value="off">❌ Off</option>
+    </select>
+    <label>Delete Send</label>
+    <select id="set_deleteSend">
+      <option value="owner">👤 Owner</option>
+      <option value="chat">💬 Chat</option>
+    </select>
+
+    <div class="sectionTitle">📊 Status Section</div>
+    <div id="statusToggles"></div>
+    <label>Custom React</label>
+    <input id="set_customReact" type="text">
+    <label>Contact Send Msg</label>
+    <select id="set_contactSendMsg">
+      <option value="default">📋 Default</option>
+      <option value="custom">✏️ Custom</option>
+      <option value="off">❌ Off</option>
+    </select>
+
+    <div class="sectionTitle">🤖 Automation</div>
+    <div id="automationToggles"></div>
+
+    <button class="mainBtn" id="saveSettingsBtn">SAVE SETTINGS</button>
+    <div id="saveResult"></div>
   </div>
 </div>
 
@@ -125,10 +197,50 @@ body.gold{--accent:#facc15;background:radial-gradient(circle at 50% 25%,#574407 
 const BACKEND='https://nima-md-v1-production.up.railway.app';
 const themeClasses=['','purple','green','red','gold'];
 let themeNo=0;
+let loginNumber='';
+let loginPassword='';
+let currentSettings={};
+
+const toggleGroups={
+  protectionToggles:[
+    ['antiLink','Anti Link'],
+    ['antiBadWords','Anti Bad Words'],
+    ['antiCall','Anti Call'],
+    ['autoBlock','Auto Block'],
+    ['antiBugs','Anti Bugs'],
+    ['antiBot','Anti Bot']
+  ],
+  statusToggles:[
+    ['statusRead','Status Read'],
+    ['statusReact','Status React'],
+    ['autoSaveContact','Auto Save Contact'],
+    ['statusMsgSend','Status Msg Send']
+  ],
+  automationToggles:[
+    ['alwaysOnline','Always Online'],
+    ['autoTyping','Auto Typing'],
+    ['autoRecording','Auto Recording'],
+    ['autoReadMsg','Auto Read Msg']
+  ]
+};
+
+Object.entries(toggleGroups).forEach(([groupId,items])=>{
+  document.getElementById(groupId).innerHTML=items.map(([key,label])=>`
+    <div class="toggleRow">
+      <span>${label}</span>
+      <label class="switch">
+        <input type="checkbox" id="set_${key}">
+        <span class="slider"></span>
+      </label>
+    </div>
+  `).join('');
+});
+
 document.getElementById('themeBtn').addEventListener('click',()=>{
   themeNo=(themeNo+1)%themeClasses.length;
   document.body.className=themeClasses[themeNo];
 });
+
 function doorTransition(action){
   const L=document.getElementById('doorL'),R=document.getElementById('doorR');
   L.classList.add('closed');R.classList.add('closed');
@@ -137,32 +249,124 @@ function doorTransition(action){
     setTimeout(()=>{L.classList.remove('closed');R.classList.remove('closed')},450);
   },950);
 }
+
 const linkPage=document.getElementById('linkPage');
 const settingsPage=document.getElementById('settingsPage');
+const editPage=document.getElementById('editPage');
+
+function hidePages(){
+  linkPage.style.display='none';
+  settingsPage.style.display='none';
+  editPage.style.display='none';
+}
+
 function openPage(page){
   doorTransition(()=>{
-    linkPage.style.display='none';
-    settingsPage.style.display='none';
+    hidePages();
     page.style.display='block';
     page.scrollTop=0;
   });
 }
+
 document.getElementById('getStartedBtn').addEventListener('click',()=>openPage(linkPage));
 document.getElementById('pairBtnTop').addEventListener('click',()=>openPage(linkPage));
 document.getElementById('pairCard').addEventListener('click',()=>openPage(linkPage));
 document.getElementById('settingsCard').addEventListener('click',()=>openPage(settingsPage));
 document.getElementById('loginBtn').addEventListener('click',()=>openPage(settingsPage));
 document.querySelectorAll('.backHome').forEach(el=>el.addEventListener('click',()=>{
-  doorTransition(()=>{linkPage.style.display='none';settingsPage.style.display='none'});
+  doorTransition(hidePages);
 }));
 document.querySelectorAll('.doorBtn').forEach(el=>el.addEventListener('click',()=>doorTransition()));
-document.getElementById('settingsLoginBtn').addEventListener('click',()=>{
+
+function fillSettings(settings){
+  currentSettings=settings;
+  Object.entries(settings).forEach(([key,value])=>{
+    const el=document.getElementById('set_'+key);
+    if(!el)return;
+    if(el.type==='checkbox')el.checked=!!value;
+    else el.value=value;
+  });
+  document.getElementById('editNumberText').textContent='📱 '+loginNumber;
+}
+
+function collectSettings(){
+  const settings={...currentSettings};
+  Object.keys(settings).forEach(key=>{
+    const el=document.getElementById('set_'+key);
+    if(!el)return;
+    settings[key]=el.type==='checkbox' ? el.checked : el.value;
+  });
+  return settings;
+}
+
+document.getElementById('settingsLoginBtn').addEventListener('click',async()=>{
   const number=document.getElementById('ownerNumber').value.replace(/\D/g,'');
   const password=document.getElementById('ownerPassword').value.trim();
   const result=document.getElementById('settingsResult');
-  if(number.length<10||!password){result.textContent='අංකයයි පාස්වර්ඩ් එකයි දෙකම දාන්න';return}
-  result.textContent='Settings backend එක තාම connect කරලා නෑ';
+
+  if(number.length<10||!password){
+    result.textContent='අංකයයි පාස්වර්ඩ් එකයි දෙකම දාන්න';
+    return;
+  }
+
+  result.textContent='Checking...';
+
+  try{
+    const res=await fetch(BACKEND+'/settings/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({number,password})
+    });
+    const data=await res.json();
+
+    if(!data.ok){
+      result.textContent=data.error||'Login failed';
+      return;
+    }
+
+    loginNumber=number;
+    loginPassword=password;
+    result.textContent='';
+
+    doorTransition(()=>{
+      hidePages();
+      fillSettings(data.settings);
+      editPage.style.display='block';
+      editPage.scrollTop=0;
+    });
+  }catch(e){
+    result.textContent='Backend not connected';
+  }
 });
+
+document.getElementById('saveSettingsBtn').addEventListener('click',async()=>{
+  const result=document.getElementById('saveResult');
+  result.textContent='Saving...';
+
+  try{
+    const res=await fetch(BACKEND+'/settings/save',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        number:loginNumber,
+        password:loginPassword,
+        settings:collectSettings()
+      })
+    });
+    const data=await res.json();
+
+    if(!data.ok){
+      result.textContent=data.error||'Save failed';
+      return;
+    }
+
+    fillSettings(data.settings);
+    result.textContent='✅ Settings saved';
+  }catch(e){
+    result.textContent='Backend not connected';
+  }
+});
+
 document.getElementById('pairBtn').addEventListener('click',async()=>{
   const number=document.getElementById('phoneInput').value.replace(/\D/g,'');
   const result=document.getElementById('pairResult');
