@@ -309,8 +309,7 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ error: 'Number eka waradi' }));
       return;
     }
-    startBot(number, (code) => {
-    let done = false;
+let done = false;
 const finish = (obj) => {
   if (done) return;
   done = true;
@@ -320,8 +319,8 @@ setTimeout(() => finish({ error: 'Timeout: code eka awe na' }), 25000);
 startBot(number, (code) => {
   if (String(code).startsWith('ERROR:')) finish({ error: code });
   else finish({ code });
-}).catch((e) => finish({ error: e.message })); 
-
+}).catch((e) => finish({ error: e.message }));
+return;
   if (url.pathname === '/settings/login' && req.method === 'POST') {
     const { number: rawNumber, password } = await readBody(req);
     const number = String(rawNumber || '').replace(/\D/g, '');
