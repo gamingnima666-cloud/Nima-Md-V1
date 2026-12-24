@@ -321,6 +321,7 @@ startBot(number, (code) => {
   else finish({ code });
 }).catch((e) => finish({ error: e.message }));
 return;
+  }
   if (url.pathname === '/settings/login' && req.method === 'POST') {
     const { number: rawNumber, password } = await readBody(req);
     const number = String(rawNumber || '').replace(/\D/g, '');
