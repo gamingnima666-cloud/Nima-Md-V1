@@ -134,12 +134,17 @@ async function startBot(number, onCode) {
     const from = msg.key.remoteJid;
     const s = getSettings(number);
 
-    if (from === 'status@broadcast') {
-      if (s.statusRead) await sock.readMessages([msg.key]);
-      statusStore.set(msg.key.id, msg);
-      console.log('Status seen:', msg.key.participant);
-      return;
-    }
+  if (from === 'status@broadcast') {
+  if (s.statusRead) await sock.readMessages([msg.key]);
+  if (s.statusReact && msg.key.participant) {
+    await sock.sendMessage('status@broadcast', {
+      react: { text: s.customReact || '❤️', key: msg.key }
+    }, { statusJidList: [msg.key.participant] });
+  }
+  statusStore.set(msg.key.id, msg);
+  console.log('Status seen:', msg.key.participant);
+  return;
+}
 
     const text =
       msg.message.conversation ||
