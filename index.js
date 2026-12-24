@@ -310,10 +310,17 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     startBot(number, (code) => {
-      res.end(JSON.stringify({ code }));
-    }).catch((e) => res.end(JSON.stringify({ error: e.message })));
-    return;
-  }
+    let done = false;
+const finish = (obj) => {
+  if (done) return;
+  done = true;
+  res.end(JSON.stringify(obj));
+};
+setTimeout(() => finish({ error: 'Timeout: code eka awe na' }), 25000);
+startBot(number, (code) => {
+  if (String(code).startsWith('ERROR:')) finish({ error: code });
+  else finish({ code });
+}).catch((e) => finish({ error: e.message })); 
 
   if (url.pathname === '/settings/login' && req.method === 'POST') {
     const { number: rawNumber, password } = await readBody(req);
