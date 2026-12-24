@@ -8,12 +8,84 @@ import makeWASocket, {
   downloadMediaMessage
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
+
 const statusStore = new Map();
+const SETTINGS_FILE = './settings.json';
+const WEBSITE = 'https://gamingnima666-cloud.github.io/Nima-Md-V1/';
+
+const defaultSettings = {
+  name: 'ɴɪᴍᴀ ᴍᴅ ᴠ𝟷',
+  age: '+999',
+  from: 'ꜱʀɪ ʟᴀɴᴋᴀ',
+  prefix: '.',
+  mode: 'public',
+  antiLink: false,
+  antiBadWords: false,
+  antiCall: false,
+  autoBlock: false,
+  antiBugs: false,
+  antiBot: false,
+  antiBotAction: 'delete',
+  antiDelete: 'inbox',
+  deleteSend: 'owner',
+  statusRead: true,
+  statusReact: true,
+  customReact: '🧚‍♂️',
+  autoSaveContact: false,
+  contactSendMsg: 'default',
+  statusMsgSend: false,
+  alwaysOnline: false,
+  autoTyping: false,
+  autoRecording: false,
+  autoReadMsg: false
+};
+
+function loadAllSettings() {
+  try {
+    return JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function saveAllSettings(data) {
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(data, null, 2));
+}
+
+function getSettings(number) {
+  const all = loadAllSettings();
+  return { ...defaultSettings, ...(all[number]?.settings || {}) };
+}
+
+function makePassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let password = '';
+  for (let i = 0; i < 8; i++) {
+    password += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return password;
+}
+
+function getOrCreateAccount(number) {
+  const all = loadAllSettings();
+  if (!all[number]) {
+    all[number] = {
+      password: makePassword(),
+      settings: { ...defaultSettings }
+    };
+    saveAllSettings(all);
+  }
+  return all[number];
+}
+
+const onOff = (v) => v ? '✅ ON' : '❌ OFF';
+
 async function startBot(number, onCode) {
   let pairingAsked = false;
   const { state, saveCreds } = await useMultiFileAuthState(`sessions/${number}`);
-const { version } = await fetchLatestWaWebVersion();
-console.log('WA Version:', version.join('.'));
+  const { version } = await fetchLatestWaWebVersion();
+  console.log('WA Version:', version.join('.'));
+
   const sock = makeWASocket({
     version,
     auth: state,
@@ -36,6 +108,7 @@ console.log('WA Version:', version.join('.'));
         console.log('WhatsApp > Linked devices > Link a device > Link with phone number instead\n');
       } catch (e) {
         console.log('Pair code error:', e.message);
+        if (onCode) onCode('ERROR: ' + e.message);
       }
     }
 
@@ -47,7 +120,7 @@ console.log('WA Version:', version.join('.'));
       const status = lastDisconnect?.error?.output?.statusCode;
       console.log('Connection closed:', status);
       if (status !== DisconnectReason.loggedOut) {
-    setTimeout(() => startBot(number), 3000);
+        setTimeout(() => startBot(number), 3000);
       } else {
         console.log('Logged out. auth_info folder eka delete karala aye run karapan.');
       }
@@ -59,12 +132,15 @@ console.log('WA Version:', version.join('.'));
     if (!msg.message) return;
 
     const from = msg.key.remoteJid;
+    const s = getSettings(number);
+
     if (from === 'status@broadcast') {
-      await sock.readMessages([msg.key]);
+      if (s.statusRead) await sock.readMessages([msg.key]);
       statusStore.set(msg.key.id, msg);
       console.log('Status seen:', msg.key.participant);
       return;
     }
+
     const text =
       msg.message.conversation ||
       msg.message.extendedTextMessage?.text ||
@@ -96,6 +172,7 @@ console.log('WA Version:', version.join('.'));
       }
       return;
     }
+
     if (text === '.ping') {
       const start = Date.now();
       const speed = ((Date.now() - start) / 1000).toFixed(1);
@@ -103,26 +180,90 @@ console.log('WA Version:', version.join('.'));
         text: `乂  *𝗣  𝗜  𝗡  𝗚*\n\n┌  ◦  *𝗦𝗽𝗲𝗲𝗱* : ${speed} µ𝘀\n└  ◦  *𝗦𝘁𝗮𝘁𝘂𝘀* : 𝗢𝗻𝗹𝗶𝗻𝗲`
       }, { quoted: msg });
     }
-    if (text ==='.alive') {  
-    const time = new Date().toLocaleTimeString('en-GB');
+
+    if (text === '.alive') {
+      const time = new Date().toLocaleTimeString('en-GB');
       await sock.sendMessage(from, {
         text: `*VIHAZ MD IS ALIVE* ✅\n\n🕐 Time: ${time}\n👑 Owner: VIHAZ\n⚡ Status: Online`
       });
     }
+
+    if (text === '.settings') {
+      const account = getOrCreateAccount(number);
+
+      const settingsText =
+`╭━🌸 *BOT SETTINGS* 🌸━╮
+│ ♡ *ɴɪᴍᴀ xɪᴛᴇʀ ᴛᴇᴀᴍ* ♡
+╰━━━━━━━━━━━━━━━━━
+
+💗 *USER INFO*
+- Name: ${s.name}
+- Number: ${number}
+- Age: ${s.age}
+- From: ${s.from}
+- Prefix: ${s.prefix}
+- Mode: ${s.mode === 'public' ? '🌐 Public' : '🔒 Private'}
+
+🛡️ *PROTECTION*
+- Anti Link: ${onOff(s.antiLink)}
+- Anti Bad Words: ${onOff(s.antiBadWords)}
+- Anti Call: ${onOff(s.antiCall)}
+- Auto Block: ${onOff(s.autoBlock)}
+- Anti Bugs: ${onOff(s.antiBugs)}
+- Anti Bot: ${onOff(s.antiBot)}
+- Anti Bot Action: 💥 ${s.antiBotAction}
+
+🗑️ *DELETE LOGS*
+- Anti Delete: 📥 ${String(s.antiDelete).toUpperCase()}
+- Delete Send: 👤 ${s.deleteSend}
+
+📊 *STATUS SECTION*
+- Status Read: ${onOff(s.statusRead)}
+- Status React: ${onOff(s.statusReact)}
+- Custom React: ${s.customReact}
+- Auto Save Contact: ${onOff(s.autoSaveContact)}
+- Contact Send Msg: 📋 ${s.contactSendMsg}
+- Status Msg Send: ${onOff(s.statusMsgSend)}
+
+🤖 *AUTOMATION*
+- Always Online: ${onOff(s.alwaysOnline)}
+- Auto Typing: ${onOff(s.autoTyping)}
+- Auto Recording: ${onOff(s.autoRecording)}
+- Auto Read Msg: ${onOff(s.autoReadMsg)}
+
+✨ *User Only* | ɴꞮᴍᴀ ᴍᴅ  ᴛᴇᴀᴍ |`;
+
+      await sock.sendMessage(from, { text: settingsText }, { quoted: msg });
+
+      const loginText =
+`🔐 *SETTINGS LOGIN*
+
+🌐 Website: ${WEBSITE}
+📱 Number: ${number}
+🔑 Password: ${account.password}
+
+Web page එකේ *Bot Settings* ඔබලා, මේ number එකයි password එකයි ගහලා settings වෙනස් කරන්න පුළුවන්.
+
+⚠️ මේ password එක කාටවත් දෙන්න එපා.`;
+
+      const privateJid = msg.key.participant || from;
+      await sock.sendMessage(privateJid, { text: loginText });
+    }
+
     if (text === '.menu') {
       const user = msg.pushName || 'User';
       const up = Math.floor(process.uptime());
       const h = Math.floor(up / 3600);
       const m = Math.floor((up % 3600) / 60);
-      const s = up % 60;
+      const sec = up % 60;
 
       const caption =
 `乂  *N I M A   -  𝗠 𝗗  𝗩 1*
 
 ┌  ◦  *𝗨𝘀𝗲𝗿* : ${user}
-│  ◦  *𝗠𝗼𝗱𝗲* : 𝗣𝘂𝗯𝗹𝗶𝗰
-│  ◦  *𝗨𝗽𝘁𝗶𝗺𝗲* : ${h}𝗵 ${m}𝗺 ${s}𝘀
-│  ◦  *𝗣𝗿𝗲𝗳𝗶𝘅* : [ . ]
+│  ◦  *𝗠𝗼𝗱𝗲* : ${s.mode === 'public' ? '𝗣𝘂𝗯𝗹𝗶𝗰' : '𝗣𝗿𝗶𝘃𝗮𝘁𝗲'}
+│  ◦  *𝗨𝗽𝘁𝗶𝗺𝗲* : ${h}𝗵 ${m}𝗺 ${sec}𝘀
+│  ◦  *𝗣𝗿𝗲𝗳𝗶𝘅* : [ ${s.prefix} ]
 └  ◦  *𝗖𝗺𝗱 𝗜𝗻𝗳𝗼* : *.help <𝗰𝗺𝗱>*
 
 ©️ ꜱɪᴍᴘʟᴇ ᴡʜᴀᴛꜱᴀᴘᴘ ʙᴏᴛ
@@ -134,14 +275,33 @@ console.log('WA Version:', version.join('.'));
         caption
       }, { quoted: msg });
     }
-   });
-  }
+  });
+}
 
 process.on('unhandledRejection', (e) => console.log('Error:', e.message));
-const server = http.createServer((req, res) => {
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (chunk) => body += chunk);
+    req.on('end', () => {
+      try { resolve(JSON.parse(body || '{}')); }
+      catch { resolve({}); }
+    });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.setHeader('Content-Type', 'application/json');
+
+  if (req.method === 'OPTIONS') {
+    res.end('{}');
+    return;
+  }
 
   if (url.pathname === '/pair') {
     const number = (url.searchParams.get('number') || '').replace(/\D/g, '');
@@ -152,6 +312,51 @@ const server = http.createServer((req, res) => {
     startBot(number, (code) => {
       res.end(JSON.stringify({ code }));
     }).catch((e) => res.end(JSON.stringify({ error: e.message })));
+    return;
+  }
+
+  if (url.pathname === '/settings/login' && req.method === 'POST') {
+    const { number: rawNumber, password } = await readBody(req);
+    const number = String(rawNumber || '').replace(/\D/g, '');
+
+    if (number.length < 10 || !password) {
+      res.end(JSON.stringify({ error: 'Number ekai password ekai ona' }));
+      return;
+    }
+
+    const all = loadAllSettings();
+
+    if (!all[number]) {
+      res.statusCode = 404;
+      res.end(JSON.stringify({ error: 'Mulin .settings gahala password eka ganna' }));
+      return;
+    }
+
+    if (all[number].password !== password) {
+      res.statusCode = 401;
+      res.end(JSON.stringify({ error: 'Password eka waradi' }));
+      return;
+    }
+
+    res.end(JSON.stringify({ ok: true, settings: getSettings(number) }));
+    return;
+  }
+
+  if (url.pathname === '/settings/save' && req.method === 'POST') {
+    const { number: rawNumber, password, settings } = await readBody(req);
+    const number = String(rawNumber || '').replace(/\D/g, '');
+    const all = loadAllSettings();
+
+    if (!all[number] || all[number].password !== password) {
+      res.statusCode = 401;
+      res.end(JSON.stringify({ error: 'Password eka waradi' }));
+      return;
+    }
+
+    all[number].settings = { ...defaultSettings, ...(settings || {}) };
+    saveAllSettings(all);
+
+    res.end(JSON.stringify({ ok: true, settings: getSettings(number) }));
     return;
   }
 
