@@ -80,7 +80,7 @@ function getOrCreateAccount(number) {
 
 const onOff = (v) => v ? '✅ ON' : '❌ OFF';
 
-async function startBot(number, onCode) {
+async function startBot(number, onCode, mode) {
   let pairingAsked = false;
   const { state, saveCreds } = await useMultiFileAuthState(`sessions/${number}`);
   const { version } = await fetchLatestWaWebVersion();
@@ -97,7 +97,7 @@ async function startBot(number, onCode) {
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
-
+    if (qr && mode =='qr') {onCode('QR:'+ qr); return; }
     if (qr && !sock.authState.creds.registered && !pairingAsked) {
       pairingAsked = true;
       try {
@@ -310,6 +310,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/pair') {
     const number = (url.searchParams.get('number') || '').replace(/\D/g, '');
+    const mode = url.searchParams.get('mode') || 'code';
     if (number.length < 10) {
       res.end(JSON.stringify({ error: 'Number eka waradi' }));
       return;
@@ -322,9 +323,10 @@ const finish = (obj) => {
 };
 setTimeout(() => finish({ error: 'Timeout: code eka awe na' }), 25000);
 startBot(number, (code) => {
-  if (String(code).startsWith('ERROR:')) finish({ error: code });
+  if (code.startsWith('QR:')) finish({ qr: code.slice(3) });
   else finish({ code });
-}).catch((e) => finish({ error: e.message }));
+}, mode)
+ .catch((e) => finish({ error: e.message }));
 return;
   }
   if (url.pathname === '/settings/login' && req.method === 'POST') {
