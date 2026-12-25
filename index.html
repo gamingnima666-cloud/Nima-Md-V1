@@ -98,7 +98,25 @@ body.gold{--accent:#facc15;background:radial-gradient(circle at 50% 25%,#574407 
   <span>Instant pairing <b>✦</b></span><span>WhatsApp bots <b>✦</b></span><span>Wallet <b>✦</b></span><span>Tech news <b>✦</b></span><span>Developer tools <b>✦</b></span>
   <span>Instant pairing <b>✦</b></span><span>WhatsApp bots <b>✦</b></span><span>Wallet <b>✦</b></span><span>Tech news <b>✦</b></span><span>Developer tools <b>✦</b></span>
 </div></div>
-
+<div class="page" id="authPage">
+  <button class="backBtn backHome">← Back</button>
+  <div style="max-width:420px;margin:30px auto;background:#0b1220;border:1px solid #263449;border-radius:24px;padding:28px;text-align:center">
+    <div style="font-size:42px">👑</div>
+    <h2 style="margin:8px 0 4px">Welcome back</h2>
+    <p style="color:#94a3b8;margin:0 0 20px">Sign in to continue to NIMA XITER Technical.</p>
+    <div style="display:flex;background:#111c2e;border-radius:14px;padding:4px;margin-bottom:18px">
+      <button id="signInTab" style="flex:1;padding:12px;border:0;border-radius:10px;background:#8ec5ff;font-weight:700">Sign In</button>
+      <button id="createTab" style="flex:1;padding:12px;border:0;border-radius:10px;background:transparent;color:#cbd5e1;font-weight:700">Create Account</button>
+    </div>
+    <input id="authName" placeholder="Full name" style="display:none;width:100%;box-sizing:border-box;padding:14px;margin-bottom:12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#fff">
+    <input id="authEmail" type="email" placeholder="Email address" style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#fff">
+    <input id="authPass" type="password" placeholder="Password" style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:16px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#fff">
+    <button id="authBtn" style="width:100%;padding:15px;border:0;border-radius:14px;background:#8ec5ff;font-weight:800;font-size:16px">Sign In →</button>
+    <div style="display:flex;align-items:center;gap:12px;margin:18px 0;color:#64748b;font-size:12px;letter-spacing:2px"><div style="flex:1;height:1px;background:#263449"></div>OR<div style="flex:1;height:1px;background:#263449"></div></div>
+<button id="googleBtn" style="width:100%;padding:15px;border-radius:14px;border:1px solid #334155;background:#0f172a;color:#fff;font-weight:700;font-size:16px"><span style="font-weight:900"><span style="color:#4285F4">G</span></span>&nbsp; Continue with Google</button>
+    <div id="authMsg" style="color:#fca5a5;margin-top:12px;font-size:14px"></div>
+  </div>
+</div>
 <div class="page" id="linkPage">
   <button class="backBtn backHome">← Back</button>
   <div class="linkCard center">
@@ -252,11 +270,12 @@ function doorTransition(action){
 }
 
 const linkPage=document.getElementById('linkPage');
+const authPage=document.getElementById('authPage');
 const settingsPage=document.getElementById('settingsPage');
 const editPage=document.getElementById('editPage');
 
 function hidePages(){
-  linkPage.style.display='none';
+  authPage.style.display='none';
   settingsPage.style.display='none';
   editPage.style.display='none';
 }
@@ -269,7 +288,7 @@ function openPage(page){
   });
 }
 
-document.getElementById('getStartedBtn').addEventListener('click',()=>openPage(linkPage));
+document.getElementById('getStartedBtn').addEventListener('click',()=>openPage(authPage));
 document.getElementById('pairBtnTop').addEventListener('click',()=>openPage(linkPage));
 document.getElementById('pairCard').addEventListener('click',()=>openPage(linkPage));
 document.getElementById('settingsCard').addEventListener('click',()=>openPage(settingsPage));
@@ -378,24 +397,40 @@ document.getElementById('pairBtn').addEventListener('click',async()=>{
     const data=await res.json();
     result.textContent=data.code||data.pairCode||'No code received';
   }catch(e){result.textContent='Backend not connected'}
-});document.getElementById('qrBtn').addEventListener('click', async () => {
+});
+let qrTimer = null;
+async function loadQr() {
   const number = document.getElementById('phoneInput').value.replace(/\D/g, '');
   const result = document.getElementById('pairResult');
   if (!number) { result.textContent = 'Enter number first'; return; }
-  result.textContent = 'Loading QR...';
+  result.innerHTML = 'Loading QR...';
   try {
     const res = await fetch(BACKEND + '/pair?number=' + number + '&mode=qr');
     const data = await res.json();
-    if (data.qr) {
-      result.innerHTML = '<img style="width:240px;background:#fff;padding:10px;border-radius:12px" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(data.qr) + '"><div style="font-size:14px;margin-top:8px">Scan with WhatsApp</div>';
-    } else {
-      result.textContent = data.error || 'No QR received';
-    }
+    if (!data.qr) { result.textContent = data.error || 'No QR received'; return; }
+    result.innerHTML =
+      '<img style="width:240px;background:#fff;padding:10px;border-radius:12px" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(data.qr) + '">' +
+      '<div style="font-size:14px;margin-top:8px">Scan with WhatsApp</div>' +
+      '<div id="qrTime" style="font-size:14px;margin-top:6px">QR refreshes in 30s</div>' +
+      '<div style="width:240px;height:6px;background:#333;border-radius:99px;margin:8px auto;overflow:hidden"><div id="qrBar" style="height:100%;width:100%;background:#00c2ff;transition:width 1s linear"></div></div>';
+    let left = 30;
+    clearInterval(qrTimer);
+    qrTimer = setInterval(() => {
+      left--;
+      const t = document.getElementById('qrTime');
+      const b = document.getElementById('qrBar');
+      if (!t || !b) { clearInterval(qrTimer); return; }
+      t.textContent = 'QR refreshes in ' + left + 's';
+      b.style.width = (left / 30 * 100) + '%';
+      if (left <= 0) { clearInterval(qrTimer); loadQr(); }
+    }, 1000);
   } catch (e) { result.textContent = 'Backend not connected'; }
-});
+}
+document.getElementById('qrBtn').addEventListener('click', loadQr);
 </script>
 <script>
 const intro = document.getElementById('doorIntro');
+if (intro) {
 intro.style.display = 'none';
 
 let wasOpen = false;
@@ -419,7 +454,122 @@ setInterval(() => {
 
   wasOpen = isOpen;
 }, 200);
+}
 </script>
+
+<!-- Firebase Auth (added, nothing removed) -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAh7hvbnoSH2V_bfCiDKMbTvwz38PdD2EQ",
+  authDomain: "nima-xiter.firebaseapp.com",
+  projectId: "nima-xiter",
+  storageBucket: "nima-xiter.firebasestorage.app",
+  messagingSenderId: "227748353997",
+  appId: "1:227748353997:web:a868876d9f441de18c9684",
+  measurementId: "G-QNRG3TWL21"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+let isCreate = false;
+let currentUser = null;
+
+const signInTab = document.getElementById('signInTab');
+const createTab = document.getElementById('createTab');
+const authName = document.getElementById('authName');
+const authEmail = document.getElementById('authEmail');
+const authPass = document.getElementById('authPass');
+const authBtn = document.getElementById('authBtn');
+const googleBtn = document.getElementById('googleBtn');
+const authMsg = document.getElementById('authMsg');
+
+function setTab(create){
+  isCreate = create;
+  authName.style.display = create ? 'block' : 'none';
+  authBtn.textContent = create ? 'Create Account →' : 'Sign In →';
+  signInTab.style.background = create ? 'transparent' : '#8ec5ff';
+  signInTab.style.color = create ? '#cbd5e1' : '#000';
+  createTab.style.background = create ? '#8ec5ff' : 'transparent';
+  createTab.style.color = create ? '#000' : '#cbd5e1';
+  authMsg.textContent = '';
+}
+signInTab.addEventListener('click',()=>setTab(false));
+createTab.addEventListener('click',()=>setTab(true));
+
+function showMsg(text, ok){
+  authMsg.style.color = ok ? '#86efac' : '#fca5a5';
+  authMsg.textContent = text;
+}
+function friendlyError(e){
+  const c = e.code || '';
+  if(c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Email එක හරි password එක හරි වැරදියි බන්';
+  if(c.includes('email-already-in-use')) return 'මේ email එකෙන් කලින් account එකක් හදලා තියෙනවා';
+  if(c.includes('weak-password')) return 'Password එක අකුරු 6කට වැඩි වෙන්න ඕනෙ';
+  if(c.includes('invalid-email')) return 'හරි email එකක් දාපන්';
+  if(c.includes('popup-closed')) return 'Google window එක වැහුවා, ආයෙ try කරපන්';
+  if(c.includes('unauthorized-domain')) return 'මේ domain එක Firebase එකේ authorize කරලා නෑ';
+  return e.message;
+}
+function goHome(){
+  document.getElementById('authPage').style.display = 'none';
+}
+
+authBtn.addEventListener('click', async ()=>{
+  const email = authEmail.value.trim();
+  const pass = authPass.value;
+  if(!email || !pass){ showMsg('Email එකයි password එකයි දෙකම දාපන්'); return; }
+  authBtn.disabled = true;
+  showMsg('පොඩ්ඩක් ඉඳපන්...', true);
+  try{
+    if(isCreate){
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      if(authName.value.trim()) await updateProfile(cred.user, {displayName: authName.value.trim()});
+    }else{
+      await signInWithEmailAndPassword(auth, email, pass);
+    }
+    showMsg('✅ Login උනා', true);
+    setTimeout(goHome, 600);
+  }catch(e){ showMsg(friendlyError(e)); }
+  authBtn.disabled = false;
+});
+
+googleBtn.addEventListener('click', async ()=>{
+  googleBtn.disabled = true;
+  showMsg('පොඩ්ඩක් ඉඳපන්...', true);
+  try{
+    await signInWithPopup(auth, provider);
+    showMsg('✅ Login උනා', true);
+    setTimeout(goHome, 600);
+  }catch(e){ showMsg(friendlyError(e)); }
+  googleBtn.disabled = false;
+});
+
+// Login button: open auth page, or logout if already logged in
+const oldLoginBtn = document.getElementById('loginBtn');
+const loginBtn = oldLoginBtn.cloneNode(true);
+oldLoginBtn.replaceWith(loginBtn);
+loginBtn.addEventListener('click', async ()=>{
+  if(currentUser){
+    if(confirm('Logout වෙන්නද බන්?')) await signOut(auth);
+  }else{
+    openPage(document.getElementById('authPage'));
+  }
+});
+
+onAuthStateChanged(auth, (user)=>{
+  currentUser = user;
+  if(user){
+    const name = (user.displayName || user.email || 'User').split(' ')[0];
+    loginBtn.textContent = '👑 ' + name;
+  }else{
+    loginBtn.textContent = '→] Login';
+  }
+});
 </script>
 </body>
 </html>
