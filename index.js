@@ -10,6 +10,13 @@ import makeWASocket, {
 import pino from 'pino';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
+import youtube from 'youtube-dl-exec';
+import ffmpegPath from 'ffmpeg-static';
+import { execFile } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import webpmux from 'node-webpmux';
 
 const statusStore = new Map();
 const msgStore = new Map();
@@ -135,6 +142,20 @@ async function startBot(number, onCode, mode) {
       }
     }
   });
+
+sock.ev.on('group-participants.update', async ({ id, participants, action }) => {
+    try {
+      const s2 = loadSettings(number);
+      if (!s2.welcomeGroups?.includes(id)) return;
+      const meta = await sock.groupMetadata(id);
+      for (const user of participants) {
+        const num = user.split('@')[0];
+        if (action === 'add') await sock.sendMessage(id, { text: '👋 Welcome @' + num + '!\n\n🎉 *' + meta.subject + '* එකට සාදරයෙන් පිළිගන්නවා!\n👥 Members: ' + meta.participants.length, mentions: [user] });
+        if (action === 'remove') await sock.sendMessage(id, { text: '👋 @' + num + ' group එකෙන් ගියා', mentions: [user] });
+      }
+    } catch (e) { console.log('welcome', e.message); }
+  });
+
   sock.ev.on('messages.upsert', async ({ messages }) => {
     const msg = messages[0];
     if (!msg.message) return;
@@ -221,6 +242,34 @@ async function startBot(number, onCode, mode) {
     const quotedSender = ctxInfo?.participant;
     const target = mentioned[0] || quotedSender || (arg.replace(/\D/g, '').length >= 10 ? arg.replace(/\D/g, '') + '@s.whatsapp.net' : null);
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
+    globalThis.afkMap = globalThis.afkMap || {};
+    if (globalThis.afkMap[sender] && cmd !== 'afk') { delete globalThis.afkMap[sender]; await reply('👋 Welcome back බන්!'); }
+    for (const jid of (msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [])) {
+      if (globalThis.afkMap[jid]) await sock.sendMessage(from, { text: '💤 @' + jid.split('@')[0] + ' AFK: ' + globalThis.afkMap[jid].reason, mentions:[jid] }, { quoted: msg });
+    }
+
+s.antilinkGroups = s.antilinkGroups || [];
+    s.welcomeGroups = s.welcomeGroups || [];
+    if (isGroup && s.antilinkGroups.includes(from) && !msg.key.fromMe && /(chat\.whatsapp\.com|https?:\/\/|www\.)/i.test(text) && !['song','video','fb','ig','tiktok','ss'].includes(cmd)) {
+      try {
+        const meta2 = await sock.groupMetadata(from);
+        const admins2 = meta2.participants.filter(x => x.admin).map(x => x.id);
+        if (!admins2.includes(sender) && admins2.includes(ownerJid())) {
+          await sock.sendMessage(from, { delete: msg.key });
+          await sock.groupParticipantsUpdate(from, [sender], 'remove');
+          await sock.sendMessage(from, { text: '🚫 @' + sender.split('@')[0] + ' link දාපු නිසා kick කළා!', mentions: [sender] });
+          return;
+        }
+      } catch (e) { console.log('antilink', e.message); }
+    }
+    if (cmd === 'antilink' || cmd === 'welcome') {
+      if (!isGroup) { await reply('❌ මේක group එකක විතරයි බන්'); return; }
+      const list = cmd === 'antilink' ? s.antilinkGroups : s.welcomeGroups;
+      if (arg === 'on') { if (!list.includes(from)) list.push(from); await reply('✅ ' + cmd + ' ON කළා'); }
+      else if (arg === 'off') { const i = list.indexOf(from); if (i > -1) list.splice(i, 1); await reply('❌ ' + cmd + ' OFF කළා'); }
+      else await reply('ℹ️ ' + cmd + ': ' + (list.includes(from) ? 'ON ✅' : 'OFF ❌') + '\n' + p + cmd + ' on / off');
+      return;
+    }
 
     if (['kick','add','promote','demote','tagall','hidetag','mute','unmute'].includes(cmd)) {
       if (!isGroup) { await reply('❌ මේක group එකක විතරයි වැඩ කරන්නෙ.'); return; }
@@ -423,44 +472,479 @@ if (cmd === 'ai') {
       return;
     }
 
+    if (cmd === 'song' || cmd === 'video' || cmd === 'fb' || cmd === 'ig') {
+      if (!arg) { await reply('❌ Link එක හරි නම හරි දාපන්. උදා: ' + p + cmd + ' https://...'); return; }
+      await reply('⏳ Download වෙනවා, පොඩ්ඩක් ඉඳපන්...');
+      try {
+        const isUrl = /^https?:\/\//.test(arg);
+        const targetUrl = isUrl ? arg : 'ytsearch1:' + arg;
+        const format = cmd === 'song' ? 'bestaudio[ext=m4a]/bestaudio' : 'best[ext=mp4][height<=720]/best[height<=720]/best';
+        const out = await youtubedl(targetUrl, { getUrl: true, format, noWarnings: true, noPlaylist: true });
+        const dlUrl = String(out).trim().split('\n')[0];
+        if (!dlUrl.startsWith('http')) throw new Error('no url');
+        if (cmd === 'song') {
+          await sock.sendMessage(from, { audio: { url: dlUrl }, mimetype: 'audio/mp4' }, { quoted: msg });
+        } else {
+          await sock.sendMessage(from, { video: { url: dlUrl }, caption: '✅ ' + arg }, { quoted: msg });
+        }
+      } catch (e) {
+        console.log('Download error:', e.message);
+        await reply('❌ Download කරන්න බැරි උනා. Link එක public ද කියලා බලලා ආයෙ try කරපන්.');
+      }
+      return;
+    }
+    if (cmd === 'tiktok') {
+      if (!arg) { await reply('❌ TikTok link එක දාපන්. උදා: ' + p + 'tiktok https://vm.tiktok.com/...'); return; }
+      await reply('⏳ Download වෙනවා...');
+      try {
+        const r = await fetch('https://www.tikwm.com/api/?url=' + encodeURIComponent(arg) + '&hd=1');
+        const j = await r.json();
+        const d = j.data;
+        if (!d) throw new Error('no data');
+        if (d.images && d.images.length) {
+          for (const img of d.images.slice(0, 5)) {
+            await sock.sendMessage(from, { image: { url: img } }, { quoted: msg });
+          }
+        } else {
+          await sock.sendMessage(from, { video: { url: d.hdplay || d.play }, caption: '🎵 ' + (d.title || 'TikTok') + '\n👤 @' + (d.author?.unique_id || '') }, { quoted: msg });
+        }
+      } catch (e) {
+        console.log('TikTok error:', e.message);
+        await reply('❌ TikTok එක download කරන්න බැරි උනා, link එක බලලා ආයෙ try කරපන්.');
+      }
+      return;
+    }
+
+  if (cmd === 'ping') { const t = Date.now(); await reply('🏓 Pong! ' + (Date.now() - t) + 'ms'); return; }
+    if (cmd === 'runtime') { const u = process.uptime(); await reply('⏱️ Runtime: ' + Math.floor(u/3600) + 'h ' + Math.floor(u%3600/60) + 'm ' + Math.floor(u%60) + 's'); return; }
+    if (cmd === 'time') { await reply('🕐 ' + new Date().toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })); return; }
+    if (cmd === 'coin') { await reply(Math.random() < 0.5 ? '🪙 Heads!' : '🪙 Tails!'); return; }
+    if (cmd === 'dice') { await reply('🎲 ' + (Math.floor(Math.random()*6)+1)); return; }
+    if (cmd === 'password') { const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%'; let pw=''; for(let i=0;i<14;i++) pw+=c[Math.floor(Math.random()*c.length)]; await reply('🔐 `' + pw + '`'); return; }
+    if (cmd === 'calc') {
+      if (!arg || !/^[0-9+\-*/(). %]+$/.test(arg)) { await reply('❌ උදා: ' + p + 'calc 25*4+10'); return; }
+      try { await reply('🧮 ' + arg + ' = *' + Function('return (' + arg + ')')() + '*'); } catch { await reply('❌ වැරදි ගාණක් බන්'); }
+      return;
+    }
+    if (cmd === 'tts') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'tts hello'); return; }
+      const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=' + encodeURIComponent(arg.slice(0,200));
+      await sock.sendMessage(from, { audio: { url }, mimetype: 'audio/mpeg', ptt: true }, { quoted: msg });
+      return;
+    }
+    if (cmd === 'currency') {
+      const [amt, cur1, cur2] = arg.toUpperCase().split(/\s+/);
+      if (!amt || !cur1 || !cur2) { await reply('❌ උදා: ' + p + 'currency 100 USD LKR'); return; }
+      try {
+        const j = await (await fetch('https://open.er-api.com/v6/latest/' + cur1)).json();
+        const rate = j.rates[cur2];
+        if (!rate) throw new Error('x');
+        await reply('💱 ' + amt + ' ' + cur1 + ' = *' + (amt*rate).toFixed(2) + ' ' + cur2 + '*');
+      } catch { await reply('❌ Currency code එක වැරදියි වගේ'); }
+      return;
+    }
+    if (cmd === 'define') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'define love'); return; }
+      try {
+        const j = await (await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(arg.split(' ')[0]))).json();
+        const d = j[0].meanings[0].definitions[0];
+        await reply('📖 *' + j[0].word + '*\n\n' + d.definition + (d.example ? '\n\n💬 _' + d.example + '_' : ''));
+      } catch { await reply('❌ වචනෙ හම්බුනේ නෑ'); }
+      return;
+    }
+    if (cmd === 'ss') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'ss google.com'); return; }
+      const site = arg.startsWith('http') ? arg : 'https://' + arg;
+      await sock.sendMessage(from, { image: { url: 'https://image.thum.io/get/width/1280/' + site }, caption: '🌐 ' + site }, { quoted: msg });
+      return;
+    }
+    if (cmd === 'meme' || cmd === 'anime' || cmd === 'cat' || cmd === 'dog') {
+      try {
+        let img, cap = '';
+        if (cmd === 'meme') { const j = await (await fetch('https://meme-api.com/gimme')).json(); img = j.url; cap = j.title; }
+        if (cmd === 'anime') { const j = await (await fetch('https://api.waifu.pics/sfw/waifu')).json(); img = j.url; }
+        if (cmd === 'cat') { const j = await (await fetch('https://api.thecatapi.com/v1/images/search')).json(); img = j[0].url; cap = '🐱'; }
+        if (cmd === 'dog') { const j = await (await fetch('https://dog.ceo/api/breeds/image/random')).json(); img = j.message; cap = '🐶'; }
+        await sock.sendMessage(from, { image: { url: img }, caption: cap }, { quoted: msg });
+      } catch { await reply('❌ ගන්න බැරි උනා, ආයෙ try කරපන්'); }
+      return;
+    }
+    if (cmd === 'link' || cmd === 'groupinfo') {
+      if (!from.endsWith('@g.us')) { await reply('❌ මේක group එකක විතරයි බන්'); return; }
+      try {
+        const meta = await sock.groupMetadata(from);
+        if (cmd === 'link') {
+          const code = await sock.groupInviteCode(from);
+          await reply('🔗 https://chat.whatsapp.com/' + code);
+        } else {
+          await reply('👥 *' + meta.subject + '*\n\n👤 Members: ' + meta.participants.length + '\n📝 ' + (meta.desc || 'Description එකක් නෑ'));
+        }
+      } catch { await reply('❌ Bot එක admin කරන්න ඕනෙ වෙන්න පුළුවන්'); }
+      return;
+    }
+    if (cmd === 'vv' || cmd === 'blur') {
+      const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      const media = quoted?.imageMessage || quoted?.videoMessage || quoted?.viewOnceMessageV2?.message?.imageMessage || quoted?.viewOnceMessageV2?.message?.videoMessage;
+      if (!media) { await reply('❌ Photo එකකට reply කරලා ' + p + cmd + ' ගහපන්'); return; }
+      try {
+        const buf = await downloadMediaMessage({ message: quoted }, 'buffer', {});
+        if (cmd === 'blur') {
+          const out = await sharp(buf).blur(18).jpeg().toBuffer();
+          await sock.sendMessage(from, { image: out, caption: '🌫️ Blurred' }, { quoted: msg });
+        } else if (media.mimetype?.startsWith('video')) {
+          await sock.sendMessage(from, { video: buf, caption: media.caption || '' }, { quoted: msg });
+        } else {
+          await sock.sendMessage(from, { image: buf, caption: media.caption || '' }, { quoted: msg });
+        }
+      } catch (e) { console.log(cmd, e.message); await reply('❌ ගන්න බැරි උනා බන්'); }
+      return;
+    }
+
+    if (cmd === 'img' || cmd === 'logo' || cmd === 'wallpaper') {
+      if (!arg) { await reply('❌ උදා: ' + p + cmd + ' sunset beach'); return; }
+      await reply('🎨 හදනවා, පොඩ්ඩක් ඉඳපන්...');
+      const prompt = cmd === 'logo' ? 'modern logo design with text "' + arg + '", dark background, neon' : cmd === 'wallpaper' ? arg + ' wallpaper, ultra hd, vertical' : arg;
+      const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?width=1024&height=1024&nologo=true&seed=' + Math.floor(Math.random()*99999);
+      await sock.sendMessage(from, { image: { url }, caption: '🎨 ' + arg }, { quoted: msg });
+      return;
+    }
+    if (cmd === 'pp') {
+      const target = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || sender;
+      try {
+        const url = await sock.profilePictureUrl(target, 'image');
+        await sock.sendMessage(from, { image: { url }, caption: '🖼️ @' + target.split('@')[0], mentions: [target] }, { quoted: msg });
+      } catch { await reply('❌ Profile photo එකක් නෑ, නැත්නම් private'); }
+      return;
+    }
+    if (cmd === 'take') {
+      const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (!quoted?.stickerMessage) { await reply('❌ Sticker එකකට reply කරලා ' + p + 'take ගහපන්'); return; }
+      try {
+        const buf = await downloadMediaMessage({ message: quoted }, 'buffer', {});
+        const img = new webpmux.Image();
+        await img.load(buf);
+        const json = { 'sticker-pack-id': 'nima-md', 'sticker-pack-name': arg || 'ɴɪᴍᴀ ᴍᴅ ᴠ𝟷', 'sticker-pack-publisher': 'ɴɪᴍᴀ ᴍᴅ ᴛᴇᴀᴍ' };
+        const exif = Buffer.concat([Buffer.from([0x49,0x49,0x2A,0x00,0x08,0x00,0x00,0x00,0x01,0x00,0x41,0x57,0x07,0x00]), Buffer.from([JSON.stringify(json).length,0,0,0,0x16,0,0,0]), Buffer.from(JSON.stringify(json))]);
+        img.exif = exif;
+        await sock.sendMessage(from, { sticker: await img.save(null) }, { quoted: msg });
+      } catch (e) { console.log('take', e.message); await reply('❌ Sticker එක හරවන්න බැරි උනා'); }
+      return;
+    }
+    if (cmd === 'lyrics') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'lyrics සින්දුවෙ නම'); return; }
+      try {
+        const j = await (await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(arg))).json();
+        const song = j.find(x => x.plainLyrics);
+        if (!song) throw new Error('x');
+        await reply('🎵 *' + song.trackName + '*\n👤 ' + song.artistName + '\n\n' + song.plainLyrics.slice(0, 3500));
+      } catch { await reply('❌ Lyrics හම්බුනේ නෑ බන්'); }
+      return;
+    }
+    if (cmd === 'toaudio' || cmd === 'bass' || cmd === 'nightcore') {
+      const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (!quoted?.videoMessage && !quoted?.audioMessage) { await reply('❌ Video/voice එකකට reply කරලා ' + p + cmd + ' ගහපන්'); return; }
+      await reply('🎧 හදනවා...');
+      const inF = path.join(os.tmpdir(), 'in' + Date.now());
+      const outF = path.join(os.tmpdir(), 'out' + Date.now() + '.mp3');
+      try {
+        fs.writeFileSync(inF, await downloadMediaMessage({ message: quoted }, 'buffer', {}));
+        const filter = cmd === 'bass' ? ['-af', 'bass=g=18'] : cmd === 'nightcore' ? ['-af', 'asetrate=44100*1.25,aresample=44100'] : [];
+        await new Promise((res, rej) => execFile(ffmpegPath, ['-y', '-i', inF, ...filter, outF], e => e ? rej(e) : res()));
+        await sock.sendMessage(from, { audio: fs.readFileSync(outF), mimetype: 'audio/mpeg', ptt: cmd !== 'toaudio' }, { quoted: msg });
+      } catch (e) { console.log(cmd, e.message); await reply('❌ හදන්න බැරි උනා'); }
+      try { fs.unlinkSync(inF); fs.unlinkSync(outF); } catch {}
+      return;
+    }
+    if (cmd === 'rps') {
+      const choices = ['rock', 'paper', 'scissors'];
+      const em = { rock: '🪨', paper: '📄', scissors: '✂️' };
+      const mine = choices[Math.floor(Math.random()*3)];
+      if (!choices.includes(arg.toLowerCase())) { await reply('❌ ' + p + 'rps rock / paper / scissors'); return; }
+      const you = arg.toLowerCase();
+      const win = (you==='rock'&&mine==='scissors')||(you==='paper'&&mine==='rock')||(you==='scissors'&&mine==='paper');
+      await reply(em[you] + ' vs ' + em[mine] + '\n\n' + (you===mine ? '🤝 Draw!' : win ? '🎉 උඹ දින්නා!' : '😎 මම දින්නා!'));
+      return;
+    }
+    if (cmd === 'slot') {
+      const items = ['🍒','🍋','🍇','⭐','💎','7️⃣'];
+      const r = [0,0,0].map(() => items[Math.floor(Math.random()*items.length)]);
+      await reply('🎰 | ' + r.join(' | ') + ' |\n\n' + (r[0]===r[1]&&r[1]===r[2] ? '🎉 JACKPOT!' : r[0]===r[1]||r[1]===r[2] ? '✨ පොඩි win එකක්!' : '😅 ආයෙ try කරපන්'));
+      return;
+    }
+    if (cmd === 'truth' || cmd === 'dare') {
+      const truths = ['උඹගෙ ලොකුම බය මොකක්ද?','කවදාවත් කාටවත් කියලා නැති රහසක් කියපන්','උඹ crush එක කවුද?','අන්තිමට බොරු කිව්වෙ කවද්ද, මොකක්ද?','Phone එකේ අන්තිම search එක මොකක්ද?'];
+      const dares = ['Group එකේ කෙනෙක්ට compliment එකක් දාපන්','Voice එකෙන් සින්දුවක් කියපන්','උඹගෙ අන්තිම photo එක දාපන්','විනාඩි 5ක් emoji වලින් විතරක් chat කරපන්','Status එකට විහිළු photo එකක් දාපන්'];
+      const list = cmd === 'truth' ? truths : dares;
+      await reply((cmd==='truth'?'🤔 *Truth:* ':'🔥 *Dare:* ') + list[Math.floor(Math.random()*list.length)]);
+      return;
+    }
+    if (cmd === 'couple') {
+      if (!isGroup) { await reply('❌ Group එකක විතරයි බන්'); return; }
+      const meta = await sock.groupMetadata(from);
+      const ids = meta.participants.map(x => x.id).sort(() => Math.random()-0.5);
+      await sock.sendMessage(from, { text: '💑 අද couple එක:\n@' + ids[0].split('@')[0] + ' ❤️ @' + ids[1].split('@')[0] + '\n\n💘 Match: ' + (50+Math.floor(Math.random()*51)) + '%', mentions: [ids[0], ids[1]] }, { quoted: msg });
+      return;
+    }
+    if (cmd === 'horoscope') {
+      const signs = ['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
+      if (!signs.includes(arg.toLowerCase())) { await reply('❌ උදා: ' + p + 'horoscope leo\n' + signs.join(', ')); return; }
+      const luck = ['අද උඹට සුබ දවසක්, අලුත් අවස්ථාවක් එනවා ✨','සල්ලි පැත්තෙන් හොඳ ආරංචියක් එයි 💰','පරණ යාළුවෙක් හම්බෙයි අද 👋','අද පොඩ්ඩක් පරිස්සම් වෙයන්, ඉක්මන් තීරණ ගන්න එපා ⚠️','ආදරේ පැත්තෙන් හොඳ දවසක් ❤️','උඹගෙ මහන්සියට ප්‍රතිඵල ලැබෙන දවසක් 🏆'];
+      const seed = new Date().getDate() + signs.indexOf(arg.toLowerCase());
+      await reply('🔮 *' + arg.toUpperCase() + '*\n\n' + luck[seed % luck.length] + '\n🍀 Lucky number: ' + (seed % 9 + 1));
+      return;
+    }
+    if (cmd === 'wiki') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'wiki Sri Lanka'); return; }
+      try {
+        let j = await (await fetch('https://si.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(arg))).json();
+        if (!j.extract) j = await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(arg))).json();
+        await reply('📚 *' + j.title + '*\n\n' + j.extract.slice(0, 1500));
+      } catch { await reply('❌ හම්බුනේ නෑ බන්'); }
+      return;
+    }
+    if (cmd === 'remind') {
+      const m2 = arg.match(/^(\d+)(s|m|h)\s+(.+)$/);
+      if (!m2) { await reply('❌ උදා: ' + p + 'remind 10m බෙහෙත් බොන්න'); return; }
+      const ms = m2[1] * (m2[2]==='s'?1000:m2[2]==='m'?60000:3600000);
+      if (ms > 86400000) { await reply('❌ උපරිම පැය 24යි බන්'); return; }
+      await reply('⏰ හරි, ' + m2[1] + m2[2] + ' වලින් මතක් කරන්නම්');
+      setTimeout(() => sock.sendMessage(from, { text: '⏰ @' + sender.split('@')[0] + ' මතක් කිරීම: *' + m2[3] + '*', mentions: [sender] }), ms);
+      return;
+    }
+    if (cmd === 'poll') {
+      const parts = arg.split('|').map(x => x.trim()).filter(Boolean);
+      if (parts.length < 3) { await reply('❌ උදා: ' + p + 'poll හොඳද? | ඔව් | නෑ'); return; }
+      await sock.sendMessage(from, { poll: { name: parts[0], values: parts.slice(1, 13), selectableCount: 1 } });
+      return;
+    }
+    if (cmd === 'fancy') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'fancy hello'); return; }
+      const small = {a:'ᴀ',b:'ʙ',c:'ᴄ',d:'ᴅ',e:'ᴇ',f:'ꜰ',g:'ɢ',h:'ʜ',i:'ɪ',j:'ᴊ',k:'ᴋ',l:'ʟ',m:'ᴍ',n:'ɴ',o:'ᴏ',p:'ᴘ',q:'ǫ',r:'ʀ',s:'ꜱ',t:'ᴛ',u:'ᴜ',v:'ᴠ',w:'ᴡ',x:'x',y:'ʏ',z:'ᴢ'};
+      await reply(arg.toLowerCase().split('').map(ch => small[ch] || ch).join(''));
+      return;
+    }
+
+s.coins = s.coins || {}; s.lastDaily = s.lastDaily || {}; s.warns = s.warns || {};
+    if (cmd === 'daily' || cmd === 'balance' || cmd === 'leaderboard' || cmd === 'give') {
+      if (cmd === 'daily') {
+        const today = new Date().toDateString();
+        if (s.lastDaily[sender] === today) { await reply('⏳ අද daily එක අරන් ඉවරයි බන්, හෙට එන්න'); return; }
+        s.lastDaily[sender] = today;
+        const amt = 100 + Math.floor(Math.random()*400);
+        s.coins[sender] = (s.coins[sender]||0) + amt;
+        await reply('🎁 Daily coins +' + amt + '\n💰 Balance: ' + s.coins[sender]);
+      }
+      if (cmd === 'balance') await reply('💰 උඹගෙ coins: *' + (s.coins[sender]||0) + '*');
+      if (cmd === 'leaderboard') {
+        const top = Object.entries(s.coins).sort((a,b)=>b[1]-a[1]).slice(0,10);
+        if (!top.length) { await reply('🏆 තාම කවුරුත් coins අරන් නෑ, ' + p + 'daily ගහපන්'); return; }
+        await sock.sendMessage(from, { text: '🏆 *Leaderboard*\n\n' + top.map((x,i)=>(i+1)+'. @'+x[0].split('@')[0]+' : '+x[1]+' 🪙').join('\n'), mentions: top.map(x=>x[0]) }, { quoted: msg });
+      }
+      if (cmd === 'give') {
+        const target = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+        const amt = parseInt(arg.replace(/@\d+/g,'').trim());
+        if (!target || !amt || amt < 1) { await reply('❌ උදා: ' + p + 'give @user 100'); return; }
+        if ((s.coins[sender]||0) < amt) { await reply('❌ Coins මදි බන්, තියෙන්නෙ ' + (s.coins[sender]||0)); return; }
+        s.coins[sender] -= amt; s.coins[target] = (s.coins[target]||0) + amt;
+        await sock.sendMessage(from, { text: '💸 @'+sender.split('@')[0]+' → @'+target.split('@')[0]+' : '+amt+' 🪙', mentions:[sender,target] }, { quoted: msg });
+      }
+      return;
+    }
+    if (cmd === 'warn' || cmd === 'open' || cmd === 'close' || cmd === 'setname' || cmd === 'setdesc') {
+      if (!isGroup) { await reply('❌ Group එකක විතරයි බන්'); return; }
+      const meta = await sock.groupMetadata(from);
+      const admins = meta.participants.filter(x=>x.admin).map(x=>x.id);
+      if (!admins.includes(sender) && !msg.key.fromMe) { await reply('❌ Admin ලට විතරයි බන්'); return; }
+      try {
+        if (cmd === 'open') { await sock.groupSettingUpdate(from, 'not_announcement'); await reply('🔓 Group එක open කළා'); }
+        if (cmd === 'close') { await sock.groupSettingUpdate(from, 'announcement'); await reply('🔒 Group එක close කළා, admin ලට විතරයි chat කරන්න පුළුවන්'); }
+        if (cmd === 'setname') { if (!arg) { await reply('❌ නම දාපන්'); return; } await sock.groupUpdateSubject(from, arg); await reply('✅ නම වෙනස් කළා'); }
+        if (cmd === 'setdesc') { if (!arg) { await reply('❌ විස්තරේ දාපන්'); return; } await sock.groupUpdateDescription(from, arg); await reply('✅ Description එක වෙනස් කළා'); }
+        if (cmd === 'warn') {
+          const target = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || msg.message?.extendedTextMessage?.contextInfo?.participant;
+          if (!target) { await reply('❌ කෙනෙක්ව tag කරපන්'); return; }
+          const key = from + ':' + target;
+          s.warns[key] = (s.warns[key]||0) + 1;
+          if (s.warns[key] >= 3) {
+            s.warns[key] = 0;
+            await sock.groupParticipantsUpdate(from, [target], 'remove');
+            await sock.sendMessage(from, { text: '🚫 @'+target.split('@')[0]+' warnings 3ක් නිසා kick කළා!', mentions:[target] });
+          } else {
+            await sock.sendMessage(from, { text: '⚠️ @'+target.split('@')[0]+' warning ' + s.warns[key] + '/3', mentions:[target] }, { quoted: msg });
+          }
+        }
+      } catch (e) { console.log(cmd, e.message); await reply('❌ Bot එක admin ද බලපන්'); }
+      return;
+    }
+    if (cmd === 'afk') {
+      globalThis.afkMap = globalThis.afkMap || {};
+      globalThis.afkMap[sender] = { reason: arg || 'වැඩක්', time: Date.now() };
+      await reply('💤 AFK දැම්මා: ' + (arg || 'වැඩක්'));
+      return;
+    }
+    if (cmd === 'ocr') {
+      const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (!quoted?.imageMessage) { await reply('❌ Photo එකකට reply කරලා ' + p + 'ocr ගහපන්'); return; }
+      await reply('🔍 කියවනවා...');
+      try {
+        const buf = await downloadMediaMessage({ message: quoted }, 'buffer', {});
+        const form = new FormData();
+        form.append('apikey', 'helloworld');
+        form.append('base64Image', 'data:image/jpeg;base64,' + buf.toString('base64'));
+        form.append('OCREngine', '2');
+        const j = await (await fetch('https://api.ocr.space/parse/image', { method:'POST', body: form })).json();
+        const txt = j.ParsedResults?.[0]?.ParsedText;
+        await reply(txt ? '📝 *Text එක:*\n\n' + txt : '❌ අකුරු හම්බුනේ නෑ');
+      } catch { await reply('❌ කියවන්න බැරි උනා'); }
+      return;
+    }
+    if (cmd === 'shorturl') {
+      if (!arg.startsWith('http')) { await reply('❌ Link එක දාපන්'); return; }
+      try { await reply('🔗 ' + await (await fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(arg))).text()); }
+      catch { await reply('❌ බැරි උනා'); }
+      return;
+    }
+    if (cmd === 'crypto') {
+      const ids = { btc:'bitcoin', eth:'ethereum', sol:'solana', doge:'dogecoin', xrp:'ripple', ada:'cardano', bnb:'binancecoin', usdt:'tether' };
+      const id = ids[arg.toLowerCase()] || arg.toLowerCase();
+      if (!arg) { await reply('❌ උදා: ' + p + 'crypto btc'); return; }
+      try {
+        const j = await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=' + id + '&vs_currencies=usd,lkr&include_24hr_change=true')).json();
+        const d = j[id]; if (!d) throw new Error('x');
+        await reply('🪙 *' + arg.toUpperCase() + '*\n💵 $' + d.usd.toLocaleString() + '\n🇱🇰 Rs. ' + d.lkr.toLocaleString() + '\n📈 24h: ' + (d.usd_24h_change||0).toFixed(2) + '%');
+      } catch { await reply('❌ Coin එක හම්බුනේ නෑ'); }
+      return;
+    }
+    if (cmd === 'gold') {
+      try {
+        const j = await (await fetch('https://api.gold-api.com/price/XAU')).json();
+        await reply('🥇 *Gold*\n💵 $' + j.price.toFixed(2) + ' / ounce\n🇱🇰 පවුමක් (8g) ≈ $' + (j.price/31.1035*8).toFixed(2));
+      } catch { await reply('❌ ගන්න බැරි උනා'); }
+      return;
+    }
+    if (cmd === 'github') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'github torvalds'); return; }
+      try {
+        const j = await (await fetch('https://api.github.com/users/' + encodeURIComponent(arg.split(' ')[0]))).json();
+        if (!j.login) throw new Error('x');
+        await sock.sendMessage(from, { image:{url:j.avatar_url}, caption:'🐙 *'+j.name+'* (@'+j.login+')\n📝 '+(j.bio||'-')+'\n📦 Repos: '+j.public_repos+'\n👥 Followers: '+j.followers+'\n🔗 '+j.html_url }, { quoted: msg });
+      } catch { await reply('❌ User හම්බුනේ නෑ'); }
+      return;
+    }
+    if (cmd === 'ip') {
+      if (!arg) { await reply('❌ උදා: ' + p + 'ip 8.8.8.8'); return; }
+      try {
+        const j = await (await fetch('http://ip-api.com/json/' + encodeURIComponent(arg.split(' ')[0]))).json();
+        if (j.status !== 'success') throw new Error('x');
+        await reply('🌐 *' + j.query + '*\n🏳️ ' + j.country + '\n🏙️ ' + j.city + ', ' + j.regionName + '\n🏢 ' + j.isp);
+      } catch { await reply('❌ IP එක වැරදියි වගේ'); }
+      return;
+    }
+    if (cmd === 'react') {
+      const ctx = msg.message?.extendedTextMessage?.contextInfo;
+      if (!ctx?.stanzaId) { await reply('❌ Message එකකට reply කරලා ' + p + 'react ❤️ ගහපන්'); return; }
+      await sock.sendMessage(from, { react: { text: arg || '❤️', key: { remoteJid: from, id: ctx.stanzaId, participant: ctx.participant } } });
+      return;
+    }
+    if (cmd === 'rate' || cmd === 'gay' || cmd === 'handsome') {
+      const target = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || sender;
+      let hash = 0; const str = target + cmd + new Date().toDateString();
+      for (const ch of str) hash = (hash*31 + ch.charCodeAt(0)) % 1000;
+      const label = cmd==='rate' ? '⭐ Rate: ' + (hash%10+1) + '/10' : cmd==='gay' ? '🏳️‍🌈 ' + (hash%101) + '%' : '😎 Handsome: ' + (hash%101) + '%';
+      await sock.sendMessage(from, { text: '@' + target.split('@')[0] + '\n' + label, mentions:[target] }, { quoted: msg });
+      return;
+    }
+    if (cmd === 'pick') {
+      const opts = arg.split(',').map(x=>x.trim()).filter(Boolean);
+      if (opts.length < 2) { await reply('❌ උදා: ' + p + 'pick ඔව්,නෑ,සමහරවිට'); return; }
+      await reply('🎲 මම තෝරන්නෙ: *' + opts[Math.floor(Math.random()*opts.length)] + '*');
+      return;
+    }
+
     if (text === p + 'menu') {
       const user = msg.pushName || 'User';
       const up = Math.floor(process.uptime());
       const h = Math.floor(up / 3600), m = Math.floor((up % 3600) / 60), sec = up % 60;
       const caption =
-`乂  *N I M A   -  𝗠 𝗗  𝗩 1*
 
-┌  ◦  *𝗨𝘀𝗲𝗿* : ${user}
-│  ◦  *𝗠𝗼𝗱𝗲* : ${s.mode === 'public' ? '𝗣𝘂𝗯𝗹𝗶𝗰' : '𝗣𝗿𝗶𝘃𝗮𝘁𝗲'}
-│  ◦  *𝗨𝗽𝘁𝗶𝗺𝗲* : ${h}𝗵 ${m}𝗺 ${sec}𝘀
-│  ◦  *𝗣𝗿𝗲𝗳𝗶𝘅* : [ ${s.prefix} ]
-└  ◦  *𝗖𝗺𝗱 𝗜𝗻𝗳𝗼* : *${p}help <𝗰𝗺𝗱>*
-*MAIN*
-• ${p}alive  • ${p}menu
-• ${p}settings  • ${p}owner
-
-*GROUP*
-• ${p}kick  • ${p}add
-• ${p}promote  • ${p}demote
-• ${p}tagall  • ${p}hidetag
-• ${p}mute  • ${p}unmute
-
-*TOOLS*
-• ${p}ai  • ${p}weather
-• ${p}tr  • ${p}news  • ${p}qr
-• ${p}sticker  • ${p}toimg
-
-*FUN*
-• ${p}joke  • ${p}quote
-• ${p}fact  • ${p}love  • ${p}ship
-
-*OWNER*
-• ${p}broadcast  • ${p}restart
-• ${p}block  • ${p}unblock
-
-©️ ꜱɪᴍᴘʟᴇ ᴡʜᴀᴛꜱᴀᴘᴘ ʙᴏᴛ
-     ʙʏ ɴɪᴍᴀ-ᴍᴅ ᴛᴇᴀᴍ
-> ᴅᴇᴘʟᴏʏ ɴᴏᴡ ɴɪᴍᴀ ᴍᴅ ᴠ𝟷`;
+`╭━━━〔 *ɴɪᴍᴀ ᴍᴅ ᴠ𝟷* 〕━━━╮
+┃
+┃ 👋 ʜᴇʟʟᴏ *${user}*
+┃ ⚙️ ᴍᴏᴅᴇ : ${s.mode === 'public' ? '🌐 ᴘᴜʙʟɪᴄ' : '🔒 ᴘʀɪᴠᴀᴛᴇ'}
+┃ ⏱️ ᴜᴘᴛɪᴍᴇ : ${h}ʜ ${m}ᴍ ${sec}s
+┃ 🔣 ᴘʀᴇꜰɪx : [ ${s.prefix} ]
+┃
+┣━━〔 🏠 *ᴍᴀɪɴ* 〕━━
+┃ ➤ ${p}alive
+┃ ➤ ${p}menu
+┃ ➤ ${p}settings
+┃ ➤ ${p}owner
+┃
+┣━━〔 👥 *ɢʀᴏᴜᴘ* 〕━━
+┃ ➤ ${p}link  •  ${p}groupinfo
+┃ ➤ ${p}antilink  •  ${p}welcome
+┃ ➤ ${p}kick  •  ${p}add
+┃ ➤ ${p}promote  •  ${p}demote
+┃ ➤ ${p}tagall  •  ${p}hidetag
+┃ ➤ ${p}mute  •  ${p}unmute
+┃ ➤ ${p}warn  •  ${p}open
+┃ ➤ ${p}close  •  ${p}setname
+┃ ➤ ${p}setdesc  •  ${p}afk
+┃
+┣━━〔 📥 *ᴅᴏᴡɴʟᴏᴀᴅ* 〕━━
+┃ ➤ ${p}song  •  ${p}video
+┃ ➤ ${p}tiktok  •  ${p}fb
+┃ ➤ ${p}ig
+┃
+┣━━〔 🛠️ *ᴛᴏᴏʟꜱ* 〕━━
+┃ ➤ ${p}ping  •  ${p}tts
+┃ ➤ ${p}calc  •  ${p}currency
+┃ ➤ ${p}wiki  •  ${p}remind
+┃ ➤ ${p}poll  •  ${p}fancy
+┃ ➤ ${p}ss  •  ${p}define
+┃ ➤ ${p}ocr  •  ${p}shorturl
+┃ ➤ ${p}crypto  •  ${p}gold
+┃ ➤ ${p}github  •  ${p}ip
+┃ ➤ ${p}vv  •  ${p}blur
+┃ ➤ ${p}ai  •  ${p}weather
+┃ ➤ ${p}tr  •  ${p}news
+┃ ➤ ${p}qr  •  ${p}sticker
+┃ ➤ ${p}toimg
+┃
+┣━━〔 🎭 *ꜰᴜɴ* 〕━━
+┃ ➤ ${p}joke  •  ${p}quote
+┃ ➤ ${p}meme  •  ${p}anime
+┃ ➤ ${p}react  •  ${p}rate
+┃ ➤ ${p}pick
+┃ ➤ ${p}cat  •  ${p}dog
+┃ ➤ ${p}coin  •  ${p}dice
+┃ ➤ ${p}fact  •  ${p}love
+┃ ➤ ${p}ship
+┃
+┣━━〔 🎨 *ᴀɪ / ᴍᴇᴅɪᴀ* 〕━━
+┃ ➤ ${p}img  •  ${p}logo
+┃ ➤ ${p}wallpaper  •  ${p}pp
+┃ ➤ ${p}take  •  ${p}lyrics
+┃ ➤ ${p}toaudio  •  ${p}bass
+┃ ➤ ${p}nightcore
+┃
+┣━━〔 🎮 *ɢᴀᴍᴇꜱ* 〕━━
+┃ ➤ ${p}rps  •  ${p}slot
+┃ ➤ ${p}truth  •  ${p}dare
+┃ ➤ ${p}couple  •  ${p}horoscope
+┃
+┣━━〔 💰 *ᴇᴄᴏɴᴏᴍʏ* 〕━━
+┃ ➤ ${p}daily  •  ${p}balance
+┃ ➤ ${p}leaderboard  •  ${p}give
+┃
+┣━━〔 👑 *ᴏᴡɴᴇʀ* 〕━━
+┃ ➤ ${p}broadcast
+┃ ➤ ${p}restart
+┃ ➤ ${p}block  •  ${p}unblock
+┃
+╰━━━━━━━━━━━━━━━╯
+   © ɴɪᴍᴀ ᴍᴅ ᴛᴇᴀᴍ
+   ᴅᴇᴘʟᴏʏ ɴᴏᴡ ɴɪᴍᴀ ᴍᴅ ᴠ𝟷`;
       await sock.sendMessage(from, { image: fs.readFileSync('./menu.jpg.jpeg'), caption }, { quoted: msg });
     }
   });

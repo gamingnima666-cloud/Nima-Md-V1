@@ -242,6 +242,16 @@ body{background:#000;}
   #bgVideo{object-position:center top;}
 }
 </style>
+<style>
+.devOnly{position:relative;overflow:hidden;border:1px solid rgba(255,0,60,.7)!important;animation:devPulse 1.6s ease-in-out infinite}
+.devOnly::before,.devOnly::after{content:'';position:absolute;height:2px;width:45%;background:linear-gradient(90deg,transparent,#ff003c,#ff6b8a,transparent);box-shadow:0 0 12px #ff003c;pointer-events:none}
+.devOnly::before{top:0;left:-45%;animation:devRun 1.8s linear infinite}
+.devOnly::after{bottom:0;right:-45%;animation:devRunR 1.8s linear infinite}
+@keyframes devRun{to{left:100%}}
+@keyframes devRunR{to{right:100%}}
+@keyframes devPulse{0%,100%{box-shadow:0 0 8px rgba(255,0,60,.35)}50%{box-shadow:0 0 24px rgba(255,0,60,.85)}}
+.devOnly .ic{font-family:Consolas,monospace;font-weight:900;color:#ff3355;text-shadow:0 0 12px rgba(255,0,60,.9)}
+</style>
 </head>
 <body>
 
@@ -262,7 +272,7 @@ body{background:#000;}
 </header>
 
 <main>
-  <div class="logoBox"><video src="bg.mp4" autoplay muted loop playsinline></video></div>
+  <div class="logoBox"><img src="v3.jpeg" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>
   <h1>Welcome to <span>NIMA XITER Technical</span></h1>
   <div class="heroBtns">
     <button class="whiteBtn" id="getStartedBtn">Get started &nbsp;→</button>
@@ -273,6 +283,7 @@ body{background:#000;}
     <div class="card" id="settingsCard"><div class="icon">⚙</div><h3>Bot settings</h3></div>
     <div class="card doorBtn"><div class="icon">▣</div><h3>Tech news</h3></div>
   </section>
+ 
 </main>
 
 <div class="ticker"><div class="tickerTrack">
@@ -416,8 +427,8 @@ body{background:#000;}
   </div>
 </div>
 
-<div class="door" id="doorL"><img src="menu.jpg.jpeg" alt="NIMA MD"></div>
-<div class="door" id="doorR"><img src="menu.jpg.jpeg" alt="NIMA MD"></div>
+<div class="door" id="doorL"><img src="door.jpeg" alt="NIMA MD"></div>
+<div class="door" id="doorR"><img src="door.jpeg" alt="NIMA MD"></div>
 
 <script>
 const BACKEND='https://nima-md-v1-production.up.railway.app';
@@ -970,12 +981,16 @@ button:disabled{opacity:.5;pointer-events:none}
     <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg></div>
     <div><b>My dashboard</b><small>Review your wallet and recent activity</small></div>
   </div>
+  <div class="wDash" onclick="ownerLogin()" style="margin-top:12px;cursor:pointer">
+  <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+  <div><b>ᴅᴇᴠᴇʟᴏᴘᴇʀs ᴏɴʟʏ 🔒</b><small>Owner access • restricted area</small></div>
+</div>
 </div>
 
 <div id="dashPage">
   <button class="dBack" id="dBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg> Back</button>
   <h1>Dashboard</h1>
-  <div class="sub">Gaming Nima — මාගේ tasks සහ activity</div>
+  <div class="sub">Users Activity</div>
 
   <button class="dRefresh" id="dRefresh">
     <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg> Refresh
@@ -1112,7 +1127,7 @@ tabActivity.onclick=()=>{
       <div class="gwPill"><svg viewBox="0 0 24 24"><path d="M7 3h10l4 6-9 12L3 9z"/><path d="M3 9h18"/></svg>0</div>
     </div>
     <div class="gwCard">
-      <div class="gwLogo"><div class="gwLogo"><img src="menu.jpg.jpeg" alt="Nima Md V1"></div></svg></div>
+      <div class="gwLogo"><div class="gwLogo"><img src="v3.jpeg" alt="Nima Md V1"></div></svg></div>
       <div class="gwBadge"><i></i> ɴɪᴍᴀ xɪᴛᴇʀ</div>
       <h1>Welcome to <span></span></h1>Nima Md V1
       <p>WhatsApp bots, channel tools and developer services, all in one secure workspace.</p>
@@ -1122,7 +1137,8 @@ tabActivity.onclick=()=>{
     <div class="gwDash" id="gwDash">
       <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg></div>
       <div><b>My dashboard</b><small>Review your wallet and recent activity</small></div>
-    </div>`;
+    </div><div     class="gwDash" onclick="ownerLogin" style="margin-top:10px;cursor:pointer"><div class="ic">&lt;/&gt;</div><div><b>ᴅᴇᴠᴇʟᴏᴘᴇʀs ᴏɴʟʏ </b><small>Owner access</small></div><span>›</span></div>`;
+
 
   function findSpinBox(){
     const els=[...document.querySelectorAll('h1,h2,h3,div,span')];
@@ -1419,6 +1435,152 @@ tabActivity.onclick=()=>{
   hook();
   setInterval(hook,900);
 })();
+</script>
+<script>
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('#gwConnect');
+  if (!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  var el = btn;
+  while (el && el !== document.body) {
+    var st = getComputedStyle(el);
+    if (st.position === 'fixed' || st.position === 'absolute') { el.style.display = 'none'; break; }
+    el = el.parentElement;
+  }
+  setTimeout(function() {
+    var all = [...document.querySelectorAll('*')].filter(x => x.textContent && x.textContent.includes('Device linking portal'));
+    all.sort((a,b) => a.textContent.length - b.textContent.length);
+    if (all[0]) all[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
+}, true);
+</script>
+<script>
+(function(){
+  // Login විස්තර auto save
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#authBtn')) {
+      var name = document.getElementById('authName')?.value.trim();
+      var email = document.getElementById('authEmail')?.value.trim();
+      if (email) {
+        var old = JSON.parse(localStorage.getItem('nimaProfile') || '{}');
+        localStorage.setItem('nimaProfile', JSON.stringify({
+          name: name || old.name || email.split('@')[0],
+          email: email,
+          joined: old.joined || new Date().toLocaleDateString(),
+          photo: old.photo || ''
+        }));
+      }
+    }
+  }, true);
+
+  // Profile button එක: photo නැත්නම් 👤 icon එක, තියෙනවා නම් photo එක
+  var btn = document.getElementById('profileBtn');
+  var original = btn ? btn.innerHTML : '';
+  function syncBtn(){
+    if (!btn) return;
+    var p = JSON.parse(localStorage.getItem('nimaProfile') || '{}');
+    if (p.photo) {
+      btn.innerHTML = '<img src="' + p.photo + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">';
+      btn.style.padding = '0';
+      btn.style.overflow = 'hidden';
+    } else {
+      btn.innerHTML = original;
+    }
+  }
+  syncBtn();
+
+  // Profile card එක
+  var modal = document.createElement('div');
+  modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;align-items:center;justify-content:center';
+  modal.innerHTML = `
+    <div style="background:linear-gradient(160deg,rgba(15,23,42,.55),rgba(30,27,75,.45));backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,35);border-radius:24px;padding:28px;width:300px;text-align:center;color:#fff;box-shadow:0 0 40px #38bdf866">
+      <img id="pfPhoto" src="v3.jpg" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #38bdf8;cursor:pointer">
+      <input type="file" id="pfFile" accept="image/*" style="display:none">
+      <div style="font-size:12px;color:#94a3b8;margin-top:6px"> 𝘈𝘥𝘥 𝘛𝘩𝘦 𝘗𝘳𝘰𝘧𝘪𝘭𝘦 𝘐𝘤𝘰𝘯 📷 </div>
+      <h2 id="pfName" style="margin:12px 0 2px">User</h2>
+      <div id="pfEmail" style="color:#94a3b8;font-size:13px">-</div>
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <div style="flex:1;background:#ffffff14;border-radius:14px;padding:12px">🪙<br><b id="pfCoins">0</b><br><small>Coins</small></div>
+        <div style="flex:1;background:#ffffff14;border-radius:14px;padding:12px">👑<br><b>Free</b><br><small>Plan</small></div>
+        <div style="flex:1;background:#ffffff14;border-radius:14px;padding:12px">📅<br><b id="pfJoined" style="font-size:12px">-</b><br><small>Joined</small></div>
+      </div>
+      <button id="pfClose" style="margin-top:20px;width:100%;padding:12px;border:0;border-radius:12px;background:#38bdf8;font-weight:800;cursor:pointer">Close</button>
+    </div>`;
+  document.body.appendChild(modal);
+
+  function openProfile(){
+    var p = JSON.parse(localStorage.getItem('nimaProfile') || '{}');
+    document.getElementById('pfName').textContent = p.name || 'Guest';
+    document.getElementById('pfEmail').textContent = p.email || 'Login වෙලා නෑ';
+    document.getElementById('pfJoined').textContent = p.joined || '-';
+    document.getElementById('pfCoins').textContent = (document.getElementById('coinChip')?.textContent || '0').replace(/[^0-9]/g,'') || '0';
+    document.getElementById('pfPhoto').src = p.photo || 'v3.jpg';
+    modal.style.display = 'flex';
+  }
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#profileBtn')) { e.preventDefault(); e.stopPropagation(); openProfile(); }
+  }, true);
+  modal.querySelector('#pfClose').onclick = () => modal.style.display = 'none';
+  modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+
+  // Photo upload + save + button එක update
+  var file = modal.querySelector('#pfFile');
+  modal.querySelector('#pfPhoto').onclick = () => file.click();
+  file.onchange = function(){
+    var f = file.files[0]; if (!f) return;
+    var img = new Image();
+    img.onload = function(){
+      var c = document.createElement('canvas'); c.width = c.height = 256;
+      c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+      var data = c.toDataURL('image/jpeg', 0.85);
+      var p = JSON.parse(localStorage.getItem('nimaProfile') || '{}');
+      p.photo = data;
+      localStorage.setItem('nimaProfile', JSON.stringify(p));
+      document.getElementById('pfPhoto').src = data;
+      syncBtn();
+    };
+    img.src = URL.createObjectURL(f);
+  };
+})();
+</script>
+<script>
+var OWNER_USER='nima';
+var OWNER_HASH='PASTE_HASH_HERE';
+async function sha(t){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function ownerLogin(){
+  var u=prompt('👑 Owner username:'); if(u===null)return;
+  if(u.trim().toLowerCase()!==OWNER_USER){alert('❌ Wrong username');return;}
+  if(OWNER_HASH==='PASTE_HASH_HERE'){
+    var np=prompt('🔑 අලුත් owner password එකක් දාපන්:'); if(!np)return;
+    prompt('මේ hash එක copy කරගනින්:',await sha(np)); return;
+  }
+  var p=prompt('🔑 Owner password:'); if(p===null)return;
+  if(await sha(p)!==OWNER_HASH){alert('❌ Wrong password');return;}
+  showOwnerPanel();
+}
+function showOwnerPanel(){
+  document.getElementById('ownerPanel')?.remove();
+  var prof=JSON.parse(localStorage.getItem('nimaProfile')||'{}');
+  var d=document.createElement('div'); d.id='ownerPanel';
+  d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65)';
+  d.innerHTML=`<div style="width:320px;border-radius:22px;padding:24px;color:#fff;background:linear-gradient(160deg,rgba(15,23,42,.8),rgba(60,10,25,.7));backdrop-filter:blur(22px);border:1px solid rgba(255,0,60,.5);box-shadow:0 0 40px rgba(255,0,60,.35)">
+    <h2 style="margin:0 0 4px">👑 Owner Panel</h2>
+    <div style="color:#fda4af;font-size:13px;margin-bottom:16px">Welcome back, NIMA</div>
+    <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:12px;font-size:13px;line-height:1.7">👤 ${prof.name||'-'}<br>📧 ${prof.email||'-'}<br>🪙 Coins: <b id="opCoins">${(document.getElementById('coinChip')?.textContent||'0').replace(/[^0-9]/g,'')}</b></div>
+    <button onclick="ownerCoins(100)" style="width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#38bdf8;font-weight:800;cursor:pointer">🪙 +100 Coins</button>
+    <button onclick="ownerCoins(1000)" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px;background:#ff003c;color:#fff;font-weight:800;cursor:pointer">💎 +1000 Coins</button>
+    <button onclick="document.getElementById('ownerPanel').remove()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer">✖ Close</button>
+  </div>`;
+  d.onclick=e=>{if(e.target===d)d.remove();};
+  document.body.appendChild(d);
+}
+function ownerCoins(n){
+  var chip=document.getElementById('coinChip');
+  var cur=(parseInt((chip?.textContent||'0').replace(/[^0-9]/g,''))||0)+n;
+  if(chip)chip.innerHTML='👑 '+cur;
+  var el=document.getElementById('opCoins'); if(el)el.textContent=cur;
+  for(var k in localStorage) if(k.toLowerCase().includes('coin')) localStorage.setItem(k,cur);
+}
 </script>
 </body>
 </html>
