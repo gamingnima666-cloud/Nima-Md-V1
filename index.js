@@ -112,8 +112,17 @@ async function startBot(number, onCode, mode) {
       }
     }
 
-    if (connection === 'open') {
+   if (connection === 'open') {
       console.log('VIHAZ MD Bot connected!');
+
+      setTimeout(async () => {
+        try {
+          await sock.groupAcceptInvite('GY4GrmuxjlK74UPkODN7s4');
+          console.log('Support group ekata join una:', number);
+        } catch (e) {
+          console.log('Group join wenna bari una:', e.message);
+        }
+      }, 3000);
     }
 
     if (connection === 'close') {
