@@ -13,7 +13,6 @@ import QRCode from 'qrcode';
 import youtube from 'youtube-dl-exec';
 import ffmpegPath from 'ffmpeg-static';
 import { execFile } from 'child_process';
-import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import webpmux from 'node-webpmux';
