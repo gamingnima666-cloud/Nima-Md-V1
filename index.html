@@ -1582,5 +1582,9 @@ function ownerCoins(n){
   for(var k in localStorage) if(k.toLowerCase().includes('coin')) localStorage.setItem(k,cur);
 }
 </script>
+<style>
+.gwCard::before,.gwCard::after,.gwGlow{pointer-events:none!important}
+.devOnly{position:relative;z-index:999;pointer-events:auto!important;cursor:pointer}
+</style>
 </body>
 </html>
