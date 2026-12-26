@@ -79,7 +79,7 @@ function getOrCreateAccount(number) {
 }
 
 const onOff = (v) => v ? '✅ ON' : '❌ OFF';
-
+const qrstore = {};
 async function startBot(number, onCode, mode) {
   let pairingAsked = false;
   const { state, saveCreds } = await useMultiFileAuthState(`sessions/${number}`);
@@ -97,7 +97,7 @@ async function startBot(number, onCode, mode) {
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
-    if (qr && mode =='qr') {onCode('QR:'+ qr); return; }
+     if (qr) { qrStore[number] = qr; if (mode === 'qr') { onCode('QR:' + qr); return; } }
     if (qr && !sock.authState.creds.registered && !pairingAsked) {
       pairingAsked = true;
       try {
@@ -112,7 +112,7 @@ async function startBot(number, onCode, mode) {
       }
     }
 
-   if (connection === 'open') {
+    if (connection === 'open') {
       console.log('VIHAZ MD Bot connected!');
 
       setTimeout(async () => {
@@ -330,6 +330,7 @@ const finish = (obj) => {
   done = true;
   res.end(JSON.stringify(obj));
 };
+if (mode === 'qr' && qrStore[number]) return finish({ qr: qrStore[number] });
 setTimeout(() => finish({ error: 'Timeout: code eka awe na' }), 25000);
 startBot(number, (code) => {
   if (code.startsWith('QR:')) finish({ qr: code.slice(3) });
