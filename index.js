@@ -153,14 +153,14 @@ sock.ev.on('group-participants.update', async ({ id, participants, action }) => 
         if (action === 'add') await sock.sendMessage(id, { text: '👋 Welcome @' + num + '!\n\n🎉 *' + meta.subject + '* එකට සාදරයෙන් පිළිගන්නවා!\n👥 Members: ' + meta.participants.length, mentions: [user] });
         if (action === 'remove') await sock.sendMessage(id, { text: '👋 @' + num + ' group එකෙන් ගියා', mentions: [user] });
       }
-    } catch (e) { console.log('welcome', e.message); }
-  });
+    } catch (e) { console.log('welcome', e.message); }});
 
   sock.ev.on('messages.upsert', async ({ messages }) => {
     const msg = messages[0];
     if (!msg.message) return;
     const from = msg.key.remoteJid;
     const sender = msg.key.participant || from;
+    if (!msg.key.fromMe) saveBotUser(sender, msg.pushName, sock);
     const s = getSettings(number);
     const p = s.prefix || '.';
     const text = msg.message.conversation || msg.message.extendedTextMessage?.text ||
@@ -960,6 +960,20 @@ function readBody(req) {
   });
 }
 
+let botUsersData = {};
+try { botUsersData = JSON.parse(fs.readFileSync('./users.json', 'utf8')); } catch {}
+function saveBotUser(sender, pushName, sock) {
+  try {
+    if (!sender || !sender.endsWith('@s.whatsapp.net')) return;
+    const number = sender.split('@')[0];
+    if (!botUsersData[number]) {
+      botUsersData[number] = { name: pushName || 'Unknown', number, photo: '', plan: 'Free', joined: new Date().toISOString().slice(0,10), expire: '-', status: 'Active' };
+      if (sock) sock.profilePictureUrl(sender, 'image').then(u => { botUsersData[number].photo = u; fs.writeFileSync('./users.json', JSON.stringify(botUsersData)); }).catch(() => {});
+    } else if (pushName) botUsersData[number].name = pushName;
+    fs.writeFileSync('./users.json', JSON.stringify(botUsersData));
+  } catch {}
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -968,6 +982,10 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   if (req.method === 'OPTIONS') { res.end('{}'); return; }
 
+  if (url.pathname === '/users') {
+    if (url.searchParams.get('key') !== 'Nima2008@#') { res.end('[]'); return; }
+    res.end(JSON.stringify(Object.values(botUsersData))); return;
+  }
   if (url.pathname === '/pair') {
     const number = (url.searchParams.get('number') || '').replace(/\D/g, '');
     const mode = url.searchParams.get('mode') || 'code';
