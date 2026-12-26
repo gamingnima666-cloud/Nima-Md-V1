@@ -79,7 +79,7 @@ function getOrCreateAccount(number) {
 }
 
 const onOff = (v) => v ? '✅ ON' : '❌ OFF';
-const qrstore = {};
+const qrStore = {};
 async function startBot(number, onCode, mode) {
   let pairingAsked = false;
   const { state, saveCreds } = await useMultiFileAuthState(`sessions/${number}`);
