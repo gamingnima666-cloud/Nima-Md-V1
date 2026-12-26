@@ -1,13 +1,16 @@
 {
-  "name": "vihaz-md-bot",
+  "name": "nima-md-bot",
   "version": "1.0.0",
   "type": "module",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
-  "dependencies": {
+"dependencies": {
     "@whiskeysockets/baileys": "^7.3.0",
-    "pino": "^10.4.0"
+    "pino": "^10.4.0",
+    "sharp": "^0.34.0",
+    "qrcode": "^1.5.4"
+  
   }
 }

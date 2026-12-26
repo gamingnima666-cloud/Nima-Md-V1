@@ -8,6 +8,8 @@ import makeWASocket, {
   downloadMediaMessage
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
+import sharp from 'sharp';
+import QRCode from 'qrcode';
 
 const statusStore = new Map();
 const msgStore = new Map();
@@ -15,7 +17,6 @@ const savedContacts = new Set();
 const SETTINGS_FILE = './settings.json';
 const WEBSITE = 'https://gamingnima666-cloud.github.io/Nima-Md-V1/';
 const BAD_WORDS = ['fuck','shit','bitch','asshole','bastard','dick','pussy','huththa','pakaya','ponnaya','kariya','balla','hukanna'];
-
 const defaultSettings = {
   name: 'ɴɪᴍᴀ ᴍᴅ ᴠ𝟷', age: '+999', from: 'ꜱʀɪ ʟᴀɴᴋᴀ',
   prefix: '.', mode: 'public',
@@ -213,6 +214,79 @@ async function startBot(number, onCode, mode) {
       }
     }
 
+    const cmd = text.startsWith(p) ? text.slice(p.length).trim().split(/\s+/)[0].toLowerCase() : '';
+    const arg = text.slice(p.length + cmd.length).trim();
+    const ctxInfo = msg.message.extendedTextMessage?.contextInfo;
+    const mentioned = ctxInfo?.mentionedJid || [];
+    const quotedSender = ctxInfo?.participant;
+    const target = mentioned[0] || quotedSender || (arg.replace(/\D/g, '').length >= 10 ? arg.replace(/\D/g, '') + '@s.whatsapp.net' : null);
+    const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
+
+    if (['kick','add','promote','demote','tagall','hidetag','mute','unmute'].includes(cmd)) {
+      if (!isGroup) { await reply('❌ මේක group එකක විතරයි වැඩ කරන්නෙ.'); return; }
+      const meta = await sock.groupMetadata(from);
+      const admins = meta.participants.filter(x => x.admin).map(x => x.id);
+      const botId = ownerJid();
+      if (!msg.key.fromMe && !admins.includes(sender)) { await reply('❌ Admin කෙනෙක්ට විතරයි මේක කරන්න පුළුවන්.'); return; }
+      if (!admins.includes(botId)) { await reply('❌ මාව group එකේ admin කරපන් මුලින්ම.'); return; }
+      if (cmd === 'tagall' || cmd === 'hidetag') {
+        const ids = meta.participants.map(x => x.id);
+        const body = cmd === 'tagall' ? '📢 *TAG ALL*\n' + (arg || '') + '\n\n' + ids.map(id => '@' + id.split('@')[0]).join(' ') : (arg || '👀');
+        await sock.sendMessage(from, { text: body, mentions: ids });
+      } else if (cmd === 'mute' || cmd === 'unmute') {
+        await sock.groupSettingUpdate(from, cmd === 'mute' ? 'announcement' : 'not_announcement');
+        await reply(cmd === 'mute' ? '🔇 Group එක mute කළා.' : '🔊 Group එක unmute කළා.');
+      } else if (!target) {
+        await reply('❌ කෙනෙක්ව mention කරපන්, නැත්නම් number එක දාපන්. උදා: ' + p + cmd + ' @user');
+      } else {
+        const action = { kick: 'remove', add: 'add', promote: 'promote', demote: 'demote' }[cmd];
+        await sock.groupParticipantsUpdate(from, [target], action);
+        await reply('✅ හරි, ' + cmd + ' කළා @' + target.split('@')[0], );
+      }
+      return;
+    }
+
+    if (cmd === 'joke') {
+      const jokes = ['ගුරුවරයා: ඇයි පරක්කු? ළමයා: පාරේ බෝඩ් එකක් තිබ්බා "ඉස්සරහ පාසලක්, හෙමින් යන්න" කියලා 😂','ඩොක්ටර්: ඔයාට විවේකය ඕනෙ. මම: එහෙනම් බිලත් විවේක ගන්න කියන්න 😂','WiFi එක නැති උනාම තමයි ගෙදර අය එක්ක කතා කරන්න මතක් වෙන්නෙ 😂','මම diet එකක් පටන් ගත්තා. අද ඉඳන් කෑම දිහා බලන්නෙ ආදරෙන් විතරයි 😂'];
+      await reply('😂 ' + jokes[Math.floor(Math.random() * jokes.length)]); return;
+    }
+    if (cmd === 'quote') {
+      const quotes = ['"අමාරුම වෙලාව තමයි අතාරින්න හිතෙන වෙලාව, ඒ වෙලාවෙම තමයි දිනන්නෙ."','"හෙමින් ගියත් කමක් නෑ, නවතින්න එපා."','"උඹේ හීනෙට උඹම තමයි පාර හදන්න ඕනෙ."','"අද කරන පොඩි වැඩේ තමයි හෙට ලොකු වෙනස."'];
+      await reply('💭 ' + quotes[Math.floor(Math.random() * quotes.length)]); return;
+    }
+    if (cmd === 'fact') {
+      const facts = ['බූවල්ලාට හදවත් 3ක් තියෙනවා 🐙','මී මැස්සන්ට මිනිස් මූණු අඳුරගන්න පුළුවන් 🐝','කෙසෙල් ගෙඩියක් කියන්නෙ ඇත්තටම බෙරියක් 🍌','චන්ද්‍රයා හැම අවුරුද්දෙම පෘථිවියෙන් ඈත් වෙනවා 🌙'];
+      await reply('🧠 ' + facts[Math.floor(Math.random() * facts.length)]); return;
+    }
+    if (cmd === 'love' || cmd === 'ship') {
+      const names = arg.split(/\s+/).filter(Boolean);
+      const pct = Math.floor(Math.random() * 101);
+      const who = names.length >= 2 ? names[0] + ' ❤️ ' + names[1] : (msg.pushName || 'උඹ') + ' ❤️ ' + (names[0] || 'Crush');
+      await reply('💘 *LOVE METER*\n\n' + who + '\n\n' + '█'.repeat(Math.round(pct / 10)) + '░'.repeat(10 - Math.round(pct / 10)) + ' ' + pct + '%'); return;
+    }
+
+    if (cmd === 'owner') {
+      await sock.sendMessage(from, { contacts: { displayName: s.name, contacts: [{ vcard: 'BEGIN:VCARD\nVERSION:3.0\nFN:' + s.name + '\nTEL;type=CELL;type=VOICE;waid=' + number + ':+' + number + '\nEND:VCARD' }] } }, { quoted: msg });
+      await reply('👑 *OWNER*\n\n- Name: ' + s.name + '\n- Number: +' + number + '\n- From: ' + s.from); return;
+    }
+    if (cmd === 'block' || cmd === 'unblock') {
+      if (!msg.key.fromMe) { await reply('❌ Owner ට විතරයි.'); return; }
+      if (!target) { await reply('❌ Number එක දාපන්. උදා: ' + p + cmd + ' 947XXXXXXXX'); return; }
+      await sock.updateBlockStatus(target, cmd); await reply('✅ ' + cmd + ' කළා +' + target.split('@')[0]); return;
+    }
+    if (cmd === 'broadcast') {
+      if (!msg.key.fromMe) { await reply('❌ Owner ට විතරයි.'); return; }
+      if (!arg) { await reply('❌ Message එක දාපන්. උදා: ' + p + 'broadcast Hello'); return; }
+      const groups = await sock.groupFetchAllParticipating();
+      let sent = 0;
+      for (const gid of Object.keys(groups)) { try { await sock.sendMessage(gid, { text: '📢 *BROADCAST*\n\n' + arg }); sent++; } catch {} }
+      await reply('✅ Group ' + sent + ' කට broadcast එක ගියා.'); return;
+    }
+    if (cmd === 'restart') {
+      if (!msg.key.fromMe) { await reply('❌ Owner ට විතරයි.'); return; }
+      await reply('🔄 Bot එක restart වෙනවා...');
+      setTimeout(() => process.exit(0), 1000); return;
+    }
     if (text === p + 'send' && msg.key.fromMe) {
       const quotedId = msg.message.extendedTextMessage?.contextInfo?.stanzaId;
       const statusMsg = statusStore.get(quotedId);
@@ -289,6 +363,65 @@ Web page එකේ *Bot Settings* ඔබලා, මේ number එකයි passw
 ⚠️ මේ password එක කාටවත් දෙන්න එපා.`;
       await sock.sendMessage(sender, { text: loginText });
     }
+if (cmd === 'ai') {
+      if (!arg) { await reply('❌ ප්‍රශ්නෙ දාපන්. උදා: ' + p + 'ai ලංකාවෙ අගනුවර මොකක්ද?'); return; }
+      try {
+        const r = await fetch('https://text.pollinations.ai/' + encodeURIComponent(arg));
+        const t = await r.text();
+        await reply('🤖 *AI*\n\n' + t.slice(0, 3500));
+      } catch { await reply('❌ AI එක වැඩ නෑ දැන්, පස්සෙ try කරපන්.'); }
+      return;
+    }
+    if (cmd === 'weather') {
+      const city = arg || 'Colombo';
+      try {
+        const r = await fetch('https://wttr.in/' + encodeURIComponent(city) + '?format=%l:+%c+%t+%C,+humidity+%h,+wind+%w');
+        await reply('🌦️ *WEATHER*\n\n' + (await r.text()));
+      } catch { await reply('❌ Weather එක ගන්න බැරි උනා.'); }
+      return;
+    }
+    if (cmd === 'tr') {
+      if (!arg) { await reply('❌ Translate කරන්න ඕනෙ එක දාපන්. උදා: ' + p + 'tr hello'); return; }
+      const toSi = /[a-zA-Z]/.test(arg);
+      try {
+        const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(arg) + '&langpair=' + (toSi ? 'en|si' : 'si|en'));
+        const j = await r.json();
+        await reply('🌐 *TRANSLATE*\n\n' + j.responseData.translatedText);
+      } catch { await reply('❌ Translate කරන්න බැරි උනා.'); }
+      return;
+    }
+    if (cmd === 'news') {
+      try {
+        const r = await fetch('https://feeds.bbci.co.uk/news/world/rss.xml');
+        const xml = await r.text();
+        const titles = [...xml.matchAll(/<title><!\[CDATA\[(.*?)\]\]><\/title>|<title>(.*?)<\/title>/g)].slice(1, 6).map(m => '• ' + (m[1] || m[2]));
+        await reply('📰 *WORLD NEWS*\n\n' + titles.join('\n\n'));
+      } catch { await reply('❌ News ගන්න බැරි උනා.'); }
+      return;
+    }
+    if (cmd === 'qr') {
+      if (!arg) { await reply('❌ QR එකට දාන්න ඕනෙ link එක හරි text එක හරි දාපන්.'); return; }
+      const buf = await QRCode.toBuffer(arg, { width: 600 });
+      await sock.sendMessage(from, { image: buf, caption: '🔳 QR: ' + arg }, { quoted: msg });
+      return;
+    }
+    if (cmd === 'sticker' || cmd === 'toimg') {
+      const quoted = ctxInfo?.quotedMessage;
+      const media = quoted?.imageMessage || quoted?.stickerMessage || msg.message.imageMessage;
+      if (!media) { await reply('❌ Photo එකකට reply කරලා ' + p + cmd + ' ගහපන්.'); return; }
+      try {
+        const fakeMsg = { key: msg.key, message: quoted || msg.message };
+        const buf = await downloadMediaMessage(fakeMsg, 'buffer', {});
+        if (cmd === 'sticker') {
+          const webp = await sharp(buf).resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).webp().toBuffer();
+          await sock.sendMessage(from, { sticker: webp }, { quoted: msg });
+        } else {
+          const png = await sharp(buf).png().toBuffer();
+          await sock.sendMessage(from, { image: png }, { quoted: msg });
+        }
+      } catch { await reply('❌ හදන්න බැරි උනා, photo එකකට reply කරලා ආයෙ try කරපන්.'); }
+      return;
+    }
 
     if (text === p + 'menu') {
       const user = msg.pushName || 'User';
@@ -302,6 +435,28 @@ Web page එකේ *Bot Settings* ඔබලා, මේ number එකයි passw
 │  ◦  *𝗨𝗽𝘁𝗶𝗺𝗲* : ${h}𝗵 ${m}𝗺 ${sec}𝘀
 │  ◦  *𝗣𝗿𝗲𝗳𝗶𝘅* : [ ${s.prefix} ]
 └  ◦  *𝗖𝗺𝗱 𝗜𝗻𝗳𝗼* : *${p}help <𝗰𝗺𝗱>*
+*MAIN*
+• ${p}alive  • ${p}menu
+• ${p}settings  • ${p}owner
+
+*GROUP*
+• ${p}kick  • ${p}add
+• ${p}promote  • ${p}demote
+• ${p}tagall  • ${p}hidetag
+• ${p}mute  • ${p}unmute
+
+*TOOLS*
+• ${p}ai  • ${p}weather
+• ${p}tr  • ${p}news  • ${p}qr
+• ${p}sticker  • ${p}toimg
+
+*FUN*
+• ${p}joke  • ${p}quote
+• ${p}fact  • ${p}love  • ${p}ship
+
+*OWNER*
+• ${p}broadcast  • ${p}restart
+• ${p}block  • ${p}unblock
 
 ©️ ꜱɪᴍᴘʟᴇ ᴡʜᴀᴛꜱᴀᴘᴘ ʙᴏᴛ
      ʙʏ ɴɪᴍᴀ-ᴍᴅ ᴛᴇᴀᴍ
