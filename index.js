@@ -1028,3 +1028,14 @@ const server = http.createServer(async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Server eka duwanawa port:', PORT));
+try {
+  const sessDir = 'data/sessions';
+  if (fs.existsSync(sessDir)) {
+    for (const num of fs.readdirSync(sessDir)) {
+      if (fs.existsSync(sessDir + '/' + num + '/creds.json')) {
+        console.log('Reconnecting:', num);
+        startBot(num, () => {});
+      }
+    }
+  }
+} catch (e) { console.log('Reconnect error:', e); }
