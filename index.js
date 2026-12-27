@@ -87,7 +87,9 @@ async function startBot(number, onCode, mode) {
   const sock = makeWASocket({
     version, auth: state,
     logger: pino({ level: 'silent' }),
-    browser: Browsers.ubuntu('Chrome')
+    browser: Browsers.ubuntu('Chrome'),
+    browser: Browsers.ubuntu('Chrome'),
+markOnlineOnConnect: true
   });
   const ownerJid = () => (sock.user?.id || number).split(':')[0].split('@')[0] + '@s.whatsapp.net';
 
