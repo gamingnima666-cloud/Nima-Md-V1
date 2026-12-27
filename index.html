@@ -1606,7 +1606,7 @@ function checkLogin(){
   var p=document.getElementById('loginPass').value;
   if(u==='E9032545@NIMA.md' && p==='Nima2008@#'){
     document.getElementById('loginModal').style.display='none';
-    if(typeof showAdminPanel==='function') showAdminPanel();
+    if(typeof showAdminPanel==='function') showAdminPanel(p);
     else if(typeof openAdminPanel==='function') openAdminPanel();
     else if(typeof showAdmin==='function') showAdmin();
     else alert('Welcome Owner 👑');
@@ -1667,18 +1667,44 @@ function checkLogin(){
 <script>
 var botUsers=[
 ];
-function showAdminPanel(){
-  document.getElementById('adminPanel').style.display='block';
-  var html='';
-  botUsers.forEach(function(u,i){
-    html+='<div onclick="openProfile('+i+')" style="background:#161b22;border:1px solid #e60023;border-radius:14px;padding:16px;margin-bottom:12px;color:#fff;cursor:pointer;display:flex;align-items:center;gap:14px">'
-      +'<img src="'+u.photo+'" style="width:48px;height:48px;border-radius:50%;object-fit:cover">'
-      +'<div><b>'+u.name+'</b><br><span style="color:#ff4d4d">+'+u.number+'</span></div>'
-      +'<span style="margin-left:auto;color:#888">›</span></div>';
-  });
-  document.getElementById('userList').innerHTML=html;
+function showAdminPanel(p){
+if(!document.getElementById('glassStyle')){
+var st=document.createElement('style');
+st.id='glassStyle';
+st.textContent=
+'.user-row{display:flex;align-items:center;gap:10px;margin:8px 0;padding:13px 16px;cursor:pointer;color:#fff;font-family:monospace;letter-spacing:1px;background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.35);border-radius:16px;backdrop-filter:blur(14px);box-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5);transition:.25s}'+
+'.user-row:hover{transform:translateY(-2px) scale(1.02);border-color:rgba(255,60,60,.8);box-shadow:0 12px 40px rgba(255,0,0,.35)}'+
+'.user-row:active{transform:scale(.97)}'+
+'@keyframes cardIn{from{opacity:0;transform:translateY(40px) scale(.85) rotateX(25deg)}to{opacity:1;transform:none}}'+
+'#profileCard{animation:cardIn .45s cubic-bezier(.2,1.4,.3,1)}'+
+'#profileCard>div{background:linear-gradient(145deg,rgba(255,30,30,.35),rgba(120,0,0,.25))!important;border:1px solid rgba(255,120,120,.6)!important;border-radius:24px!important;backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(255,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6)!important;color:#fff;font-family:monospace}';
+document.head.appendChild(st);
 }
-function openProfile(i){
+document.getElementById('adminPanel').style.display='block';
+var c=document.getElementById('userList');
+c.innerHTML='Loading...';
+fetch('/users?key='+encodeURIComponent(p))
+.then(function(r){return r.json();})
+.then(function(d){
+botUsers=d.users||[];
+c.innerHTML='';
+if(botUsers.length===0){
+c.innerHTML='<div style="color:#888;text-align:center;padding:20px;">No bot users yet</div>';
+}else{
+botUsers.forEach(function(u,i){
+var d2=document.createElement('div');
+d2.className='user-row';
+d2.innerHTML='<span>📱</span><span style="flex:1;">+'+u.number+'</span><span style="color:#ff6b6b;font-size:11px;">'+u.plan+'</span>';
+d2.onclick=function(){openBotProfile(i);};
+c.appendChild(d2);
+});
+}
+})
+.catch(function(){
+c.innerHTML='<div style="color:#f55;text-align:center;padding:20px;">Failed to load users</div>';
+});
+}
+function openBotProfile(i) {
   var u=botUsers[i];
   document.getElementById('pcPhoto').src=u.photo;
   document.getElementById('pcName').textContent=u.name;

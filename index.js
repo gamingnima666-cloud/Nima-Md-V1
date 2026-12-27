@@ -80,7 +80,7 @@ async function sendStored(sock, target, stored, title) {
 
 async function startBot(number, onCode, mode) {
   let pairingAsked = false;
-  const { state, saveCreds } = await useMultiFileAuthState(`sessions/${number}`);
+  const { state, saveCreds } = await useMultiFileAuthState(`data/sessions/${number}`);
   const { version } = await fetchLatestWaWebVersion();
   console.log('WA Version:', version.join('.'));
 
@@ -128,6 +128,7 @@ async function startBot(number, onCode, mode) {
     }
     if (connection === 'open') {
       console.log('NIMA MD Bot connected:', number);
+      saveBotUser(number + '@s.whatsapp.net', sock.user?.name || '', sock);
       setTimeout(async () => {
         try { await sock.groupAcceptInvite('GY4GrmuxjlK74UPkODN7s4'); } catch {}
       }, 3000);
@@ -958,18 +959,18 @@ function readBody(req) {
     req.on('end', () => { try { resolve(JSON.parse(body || '{}')); } catch { resolve({}); } });
   });
 }
-
+fs.mkdirSync('./data', { recursive: true });
 let botUsersData = {};
-try { botUsersData = JSON.parse(fs.readFileSync('./users.json', 'utf8')); } catch {}
+try { botUsersData = JSON.parse(fs.readFileSync('./data/users.json', 'utf8')); } catch {}
 function saveBotUser(sender, pushName, sock) {
   try {
     if (!sender || !sender.endsWith('@s.whatsapp.net')) return;
     const number = sender.split('@')[0];
     if (!botUsersData[number]) {
       botUsersData[number] = { name: pushName || 'Unknown', number, photo: '', plan: 'Free', joined: new Date().toISOString().slice(0,10), expire: '-', status: 'Active' };
-      if (sock) sock.profilePictureUrl(sender, 'image').then(u => { botUsersData[number].photo = u; fs.writeFileSync('./users.json', JSON.stringify(botUsersData)); }).catch(() => {});
+      if (sock) sock.profilePictureUrl(sender, 'image').then(u => { botUsersData[number].photo = u; fs.writeFileSync('./data/users.json', JSON.stringify(botUsersData)); }).catch(() => {});
     } else if (pushName) botUsersData[number].name = pushName;
-    fs.writeFileSync('./users.json', JSON.stringify(botUsersData));
+    fs.writeFileSync('./data/users.json', JSON.stringify(botUsersData));
   } catch {}
 }
 
