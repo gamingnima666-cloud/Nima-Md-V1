@@ -31,7 +31,7 @@ const defaultSettings = {
   antiBotAction: 'delete', antiDelete: 'inbox', deleteSend: 'owner',
   statusRead: true, statusReact: true, customReact: '🧚‍♂️',
   autoSaveContact: false, contactSendMsg: 'default', statusMsgSend: false,
-  alwaysOnline: false, autoTyping: false, autoRecording: false, autoReadMsg: false
+  alwaysOnline: true, autoTyping: false, autoRecording: false, autoReadMsg: false
 };
 
 function loadAllSettings() {
