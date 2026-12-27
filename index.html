@@ -1518,7 +1518,7 @@ document.addEventListener('click', function(e) {
     modal.style.display = 'flex';
   }
   document.addEventListener('click', function(e){
-    window,openProfile = openProfile;
+    window.openProfile = openProfile;
     if (e.target.closest('#profileBtn')) { e.preventDefault(); e.stopPropagation(); openProfile(); }
   }, true);
   modal.querySelector('#pfClose').onclick = () => modal.style.display = 'none';
