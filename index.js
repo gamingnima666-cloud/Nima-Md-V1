@@ -860,7 +860,7 @@ s.coins = s.coins || {}; s.lastDaily = s.lastDaily || {}; s.warns = s.warns || {
       return;
     }
 
-    if (text === p + 'menu') {
+    if (text === p + '.menu') {
       const user = msg.pushName || 'User';
       const up = Math.floor(process.uptime());
       const h = Math.floor(up / 3600), m = Math.floor((up % 3600) / 60), sec = up % 60;
@@ -944,7 +944,7 @@ s.coins = s.coins || {}; s.lastDaily = s.lastDaily || {}; s.warns = s.warns || {
 ╰━━━━━━━━━━━━━━━╯
    © ɴɪᴍᴀ ᴍᴅ ᴛᴇᴀᴍ
    ᴅᴇᴘʟᴏʏ ɴᴏᴡ ɴɪᴍᴀ ᴍᴅ ᴠ𝟷`;
-      await sock.sendMessage(from, { image: fs.readFileSync('./menu.jpg.jpeg'), caption }, { quoted: msg });
+      await sock.sendMessage(from, { image: fs.readFileSync('v3.jpeg'), caption }, { quoted: msg });
     }
   });
 }
