@@ -16,7 +16,8 @@ import { execFile } from 'child_process';
 import os from 'os';
 import path from 'path';
 import webpmux from 'node-webpmux';
-
+const YT_COOKIES_FILE = '/tmp/yt-cookies.txt';
+if (process.env.YT_COOKIES) fs.writeFileSync(YT_COOKIES_FILE, process.env.YT_COOKIES);
 const statusStore = new Map();
 const msgStore = new Map();
 const savedContacts = new Set();
@@ -481,8 +482,8 @@ if (cmd === 'ai') {
         const isUrl = /^https?:\/\//.test(arg);
         const targetUrl = isUrl ? arg : 'ytsearch1:' + arg;
         const format = cmd === 'song' ? 'bestaudio[ext=m4a]/bestaudio' : 'best[ext=mp4][height<=720]/best[height<=720]/best';
-        const out = await youtubedl(targetUrl, { getUrl: true, format, noWarnings: true, noPlaylist: true, extractorArgs:
-         'youtube:player_client=tv,android_vr,ios'});
+        const out = await youtubedl(targetUrl, { getUrl: true, format, noWarnings: true, noPlaylist: true, cookies:YT_COOKIES_FILE,
+         extractorArgs:'youtube:player_client=tv,android_vr,ios'});
         const dlUrl = String(out).trim().split('\n')[0];
         if (!dlUrl.startsWith('http')) throw new Error('no url');
         if (cmd === 'song') {
