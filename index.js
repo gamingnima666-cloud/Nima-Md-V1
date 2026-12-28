@@ -1034,7 +1034,7 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Server eka duwanawa port:', PORT));
 try {
   const sessDir = 'data/sessions';
-try{const p={};for(const n of fs.readdirSync(sessDir))for(const f of fs.readdirSync(sessDir+'/'+n)){const k=f.split('-')[0];p[k]=(p[k]||0)+1}console.log('FILES',JSON.stringify(p))
+try{const p={};for(const n of fs.readdirSync(sessDir))for(const f of fs.readdirSync(sessDir+'/'+n)){const k=f.split('-')[0];p[k]=(p[k]||0)+1}console.log('FILES',JSON.stringify(p))}catch(e){}
   if (fs.existsSync(sessDir)) {
     for (const num of fs.readdirSync(sessDir)) {
       if (fs.existsSync(sessDir + '/' + num + '/creds.json')) {
