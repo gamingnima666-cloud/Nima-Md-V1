@@ -482,7 +482,8 @@ if (cmd === 'ai') {
         const isUrl = /^https?:\/\//.test(arg);
         const targetUrl = isUrl ? arg : 'ytsearch1:' + arg;
         const format = cmd === 'song' ? 'bestaudio[ext=m4a]/bestaudio' : 'best[ext=mp4][height<=720]/best[height<=720]/best';
-        const out = await youtubedl(targetUrl, { getUrl: true, format, noWarnings: true, noPlaylist: true, cookies:YT_COOKIES_FILE });
+        const out = await youtubedl(targetUrl, { getUrl: true, format, noWarnings: true, noPlaylist: true, cookies:YT_COOKIES_FILE, jsRuntimes:'node',
+        remoteComponents:'eje:github' });
         const dlUrl = String(out).trim().split('\n')[0];
         if (!dlUrl.startsWith('http')) throw new Error('no url');
         if (cmd === 'song') {
