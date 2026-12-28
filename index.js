@@ -10,7 +10,7 @@ import makeWASocket, {
 import pino from 'pino';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
-import youtube from 'youtube-dl-exec';
+import youtubedl from 'youtube-dl-exec';
 import ffmpegPath from 'ffmpeg-static';
 import { execFile } from 'child_process';
 import os from 'os';
@@ -24,8 +24,8 @@ const SETTINGS_FILE = './settings.json';
 const WEBSITE = 'https://gamingnima666-cloud.github.io/Nima-Md-V1/';
 const BAD_WORDS = ['fuck','shit','bitch','asshole','bastard','dick','pussy','huththa','pakaya','ponnaya','kariya','balla','hukanna'];
 const defaultSettings = {
-  name: 'ɴɪᴍᴀ ᴍᴅ ᴠ𝟷', age: '+999', from: 'ꜱʀɪ ʟᴀɴᴋᴀ',
-  prefix: '.', mode: 'public',
+  name: 'ɴɪᴍᴀ ᴍᴅ ᴠ𝟷', age: '18+', from: 'ꜱʀɪ ʟᴀɴᴋᴀ',
+  prefix: '.', mode: 'private',
   antiLink: false, antiBadWords: false, antiCall: false,
   autoBlock: false, antiBugs: false, antiBot: false,
   antiBotAction: 'delete', antiDelete: 'inbox', deleteSend: 'owner',
@@ -371,7 +371,7 @@ s.antilinkGroups = s.antilinkGroups || [];
 - Age: ${s.age}
 - From: ${s.from}
 - Prefix: ${s.prefix}
-- Mode: ${s.mode === 'public' ? '🌐 Public' : '🔒 Private'}
+- Mode: ${s.mode === 'private' ? '🌐 Public' : '🔒 Private'}
 
 🛡️ *PROTECTION*
 - Anti Link: ${onOff(s.antiLink)}
@@ -872,7 +872,7 @@ s.coins = s.coins || {}; s.lastDaily = s.lastDaily || {}; s.warns = s.warns || {
 `╭━━━〔 *ɴɪᴍᴀ ᴍᴅ ᴠ𝟷* 〕━━━╮
 ┃
 ┃ 👋 ʜᴇʟʟᴏ *${user}*
-┃ ⚙️ ᴍᴏᴅᴇ : ${s.mode === 'public' ? '🌐 ᴘᴜʙʟɪᴄ' : '🔒 ᴘʀɪᴠᴀᴛᴇ'}
+┃ ⚙️ ᴍᴏᴅᴇ : ${s.mode === 'private' ? '🌐 ᴘᴜʙʟɪᴄ' : '🔒 ᴘʀɪᴠᴀᴛᴇ'}
 ┃ ⏱️ ᴜᴘᴛɪᴍᴇ : ${h}ʜ ${m}ᴍ ${sec}s
 ┃ 🔣 ᴘʀᴇꜰɪx : [ ${s.prefix} ]
 ┃
